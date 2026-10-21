@@ -37,6 +37,7 @@ import {
   toMarkdown,
   updatableFinished,
   withEntry,
+  withKm,
   withMeterAsPercent,
   withoutEntry,
   type Entry,
@@ -712,4 +713,13 @@ test("usageSkipNote: telt ritten en noemt de reden", () => {
   const t = usageSkipNote(lijst);
   assert.match(t, /1 van 2 ritten getoond/);
   assert.match(t, /1 zonder km-stand/);
+});
+
+test("withKm: zet of wist alleen de km-stand van die beurt", () => {
+  const lijst: Entry[] = [sessie(1, 50, 90, 4, { km: null }), sessie(3, 50, 90, 4, { km: 1000 })];
+  const met = withKm(lijst, lijst[0]!.startMs, 1234);
+  assert.equal(met[0]!.km, 1234);
+  assert.deepEqual({ ...met[0]!, km: null }, lijst[0]);
+  assert.equal(met[1], lijst[1]);
+  assert.equal(withKm(met, lijst[1]!.startMs, null)[1]!.km, null);
 });

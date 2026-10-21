@@ -153,6 +153,11 @@ export function updatableFinished<T extends { startMs: number; endMs: number }>(
   return bewaard === undefined || bewaard.estimated === true ? finished : null;
 }
 
+/** De km-stand van één beurt achteraf zetten of wissen (`null`); de rest van de regel blijft staan. */
+export function withKm(entries: Entry[], startMs: number, km: number | null): Entry[] {
+  return entries.map((e) => (e.startMs === startMs ? { ...e, km } : e));
+}
+
 export function withoutEntry(entries: Entry[], startMs: number): Entry[] {
   return entries.filter((e) => e.startMs !== startMs);
 }

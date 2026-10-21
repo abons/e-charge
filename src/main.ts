@@ -38,6 +38,7 @@ import {
   parseEntries,
   toMarkdown,
   withEntry,
+  withKm,
   withMeterAsPercent,
   withoutEntry,
   type Entry,
@@ -1593,6 +1594,10 @@ function renderLogbook(): void {
     wis.title = "Verwijder deze laadbeurt";
     wis.addEventListener("click", () => removeEntry(e.startMs));
     li.append(datum, pct, rest, wis);
+    li.classList.add("tap");
+    li.addEventListener("click", (ev) => {
+      if (ev.target !== wis) openKmDialog(e);
+    });
     (i < LOG_LATEST ? logList : logRest).append(li);
   });
   logOldSum.textContent = logbook.length > LOG_LATEST ? `Eerdere beurten en kopiëren (${logbook.length - LOG_LATEST})` : "Kopiëren en back-up";
@@ -1932,3 +1937,38 @@ usageDialog.addEventListener("click", (e) => {
   if (e.target === usageDialog) usageDialog.close();
 });
 usageBox.addEventListener("click", toonRit as (e: Event) => void);
+
+// Km-stand achteraf bij een bewaarde beurt: tik op de regel in het logboek.
+const kmDialog = el<HTMLDialogElement>("kmdlg");
+const kmEdit = el<HTMLInputElement>("kmedit");
+const kmEditNote = el("kmeditnote");
+let kmEditStartMs = 0;
+function openKmDialog(e: Entry): void {
+  kmEditStartMs = e.startMs;
+  const dag = new Date(e.startMs).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+  el("kmtext").textContent = `Beurt van ${dag}: ${e.fromPercent} → ${e.toPercent}%.`;
+  kmEdit.value = e.km === null ? "" : String(e.km);
+  kmEditNote.textContent = "Leeg laten wist de km-stand van deze beurt.";
+  kmDialog.showModal();
+  kmEdit.focus();
+}
+function saveKmDialog(): void {
+  const raw = kmEdit.value.trim();
+  const km = raw === "" ? null : parseGetal(raw);
+  if (raw !== "" && (km === null || km < 0)) {
+    kmEditNote.textContent = "Dat is geen km-stand.";
+    return;
+  }
+  writeLogbook(withKm(logbook, kmEditStartMs, km === null ? null : Math.round(km)));
+  kmDialog.close();
+  renderLogbook();
+  render();
+}
+el("kmsave").addEventListener("click", saveKmDialog);
+el("kmclose").addEventListener("click", () => kmDialog.close());
+kmEdit.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter") saveKmDialog();
+});
+kmDialog.addEventListener("click", (ev) => {
+  if (ev.target === kmDialog) kmDialog.close();
+});

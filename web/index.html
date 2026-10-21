@@ -208,6 +208,7 @@
   .loglist li { display: flex; align-items: baseline; gap: 8px; padding: 7px 0;
                 border-top: 1px solid #2c2c2e; font-size: 13px; }
   .loglist .datum { color: #9a9a9a; width: 74px; flex: none; font-variant-numeric: tabular-nums; }
+  .loglist li.tap { cursor: pointer; }
   .loglist .pct { font-weight: 700; }
   .loglist .rest { color: #9a9a9a; flex: 1; }
   .loglist .wis { background: none; border: none; color: #8a8a8a; font-size: 16px; padding: 0 2px;
@@ -451,6 +452,18 @@
   <p class="carnote">Kilometers per procentpunt per rit, van afkoppelen tot de volgende start: hoger is
     zuiniger. Grijs telt niet mee voor het bereik: een geschat eind% of km-stand, een rit ouder dan de laatste 8, of een rit die ver van de rest afwijkt. Tik op een staaf.</p>
   <div class="row"><button type="button" id="usageclose">Sluiten</button></div>
+</dialog>
+
+<dialog id="kmdlg">
+  <h2>Km-stand</h2>
+  <p class="infotext" id="kmtext"></p>
+  <label for="kmedit">Km-stand <span class="opt">teller</span></label>
+  <input type="text" id="kmedit" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="84210">
+  <p class="carnote" id="kmeditnote"></p>
+  <div class="row">
+    <button type="button" id="kmsave">Bewaar</button>
+    <button type="button" id="kmclose">Annuleer</button>
+  </div>
 </dialog>
 
 <dialog id="cardlg">
