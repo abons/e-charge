@@ -44,6 +44,9 @@
   dialog h2 { font-size: 16px; margin: 0 0 10px; }
   dialog input[type=text] { width: 100%; min-height: 44px; background: #121213; color: #eee;
             border: 1px solid #3a3a3c; border-radius: 10px; padding: 8px 12px; font: 600 18px system-ui, sans-serif; margin: 4px 0 8px; }
+  dialog input[type=datetime-local] { width: 100%; min-height: 44px; background: #121213; color: #eee;
+            border: 1px solid #3a3a3c; border-radius: 10px; padding: 8px 12px; font: 600 16px system-ui, sans-serif; margin: 4px 0 8px; }
+  dialog label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
   dialog select { width: 100%; min-height: 44px; background: #121213; color: #eee; border: 1px solid #3a3a3c;
                   border-radius: 10px; padding: 8px 12px; font: 600 16px system-ui, sans-serif; margin: 4px 0 4px; }
   dialog select:disabled { opacity: .5; }
@@ -454,15 +457,29 @@
   <div class="row"><button type="button" id="usageclose">Sluiten</button></div>
 </dialog>
 
-<dialog id="kmdlg">
-  <h2>Km-stand</h2>
-  <p class="infotext" id="kmtext"></p>
-  <label for="kmedit">Km-stand <span class="opt">teller</span></label>
-  <input type="text" id="kmedit" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="84210">
-  <p class="carnote" id="kmeditnote"></p>
+<dialog id="entrydlg">
+  <h2>Laadbeurt bewerken</h2>
+  <label for="e-start">Start</label>
+  <input type="datetime-local" id="e-start">
+  <label for="e-end">Eind</label>
+  <input type="datetime-local" id="e-end">
   <div class="row">
-    <button type="button" id="kmsave">Bewaar</button>
-    <button type="button" id="kmclose">Annuleer</button>
+    <div><label for="e-from">Start%</label><input type="text" id="e-from" inputmode="numeric" autocomplete="off"></div>
+    <div><label for="e-to">Eind%</label><input type="text" id="e-to" inputmode="numeric" autocomplete="off"></div>
+  </div>
+  <label for="e-km">Km-stand <span class="opt">teller</span></label>
+  <input type="text" id="e-km" inputmode="numeric" autocomplete="off" placeholder="84210">
+  <div class="row">
+    <div><label for="e-kwh">kWh</label><input type="text" id="e-kwh" inputmode="decimal" autocomplete="off"></div>
+    <div><label for="e-eur">€</label><input type="text" id="e-eur" inputmode="decimal" autocomplete="off"></div>
+  </div>
+  <label for="e-amps">Laadstand</label>
+  <select id="e-amps"><option value="">onbekend</option></select>
+  <label class="check"><input type="checkbox" id="e-est"> Eind% is geschat (telt niet mee voor snelheid en bereik)</label>
+  <p class="carnote" id="e-note"></p>
+  <div class="row">
+    <button type="button" id="e-save">Bewaar</button>
+    <button type="button" id="e-close">Annuleer</button>
   </div>
 </dialog>
 

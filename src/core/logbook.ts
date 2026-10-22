@@ -153,9 +153,21 @@ export function updatableFinished<T extends { startMs: number; endMs: number }>(
   return bewaard === undefined || bewaard.estimated === true ? finished : null;
 }
 
-/** De km-stand van één beurt achteraf zetten of wissen (`null`); de rest van de regel blijft staan. */
-export function withKm(entries: Entry[], startMs: number, km: number | null): Entry[] {
-  return entries.map((e) => (e.startMs === startMs ? { ...e, km } : e));
+/**
+ * Eén bewaarde beurt volledig vervangen door een bewerkte versie. De start is de sleutel van de regel
+ * (`withEntry`, het delen met een partner): verandert hij, dan verdwijnt de oude regel en komt er een
+ * nieuwe — `stampChanges` legt voor de oude een wisbewijs vast. Een start die al van een andere
+ * beurt is, of een regel die niet klopt, geeft een tekst terug in plaats van een logboek.
+ */
+export function withEdit(entries: Entry[], oldStartMs: number, next: Entry): Entry[] | string {
+  if (!entries.some((e) => e.startMs === oldStartMs)) return "Deze beurt bestaat niet meer.";
+  if (!Number.isFinite(next.startMs) || !Number.isFinite(next.endMs)) return "Vul een start en een eind in.";
+  if (next.endMs < next.startMs) return "Het eind ligt vóór de start.";
+  for (const p of [next.fromPercent, next.toPercent]) if (!(p >= 0 && p <= 100)) return "Een percentage ligt tussen 0 en 100.";
+  if (next.startMs !== oldStartMs && entries.some((e) => e.startMs === next.startMs)) return "Er is al een beurt met deze start.";
+  for (const v of [next.km, next.kwh, next.eur]) if (v !== null && v < 0) return "Km, kWh en € zijn niet negatief.";
+  const rest = entries.filter((e) => e.startMs !== oldStartMs);
+  return [...rest, next].sort((a, b) => a.startMs - b.startMs);
 }
 
 export function withoutEntry(entries: Entry[], startMs: number): Entry[] {

@@ -37,7 +37,7 @@ import {
   toMarkdown,
   updatableFinished,
   withEntry,
-  withKm,
+  withEdit,
   withMeterAsPercent,
   withoutEntry,
   type Entry,
@@ -715,11 +715,19 @@ test("usageSkipNote: telt ritten en noemt de reden", () => {
   assert.match(t, /1 zonder km-stand/);
 });
 
-test("withKm: zet of wist alleen de km-stand van die beurt", () => {
+test("withEdit: vervangt de beurt, ook als de start verandert, en weigert onzin", () => {
   const lijst: Entry[] = [sessie(1, 50, 90, 4, { km: null }), sessie(3, 50, 90, 4, { km: 1000 })];
-  const met = withKm(lijst, lijst[0]!.startMs, 1234);
-  assert.equal(met[0]!.km, 1234);
-  assert.deepEqual({ ...met[0]!, km: null }, lijst[0]);
-  assert.equal(met[1], lijst[1]);
-  assert.equal(withKm(met, lijst[1]!.startMs, null)[1]!.km, null);
+  const a = lijst[0]!;
+  const goed = withEdit(lijst, a.startMs, { ...a, km: 1234, toPercent: 88 }) as Entry[];
+  assert.ok(Array.isArray(goed));
+  assert.equal(goed[0]!.km, 1234);
+  assert.equal(goed[0]!.toPercent, 88);
+  assert.equal(goed[1], lijst[1]);
+  const later = withEdit(lijst, a.startMs, { ...a, startMs: lijst[1]!.startMs + HOUR, endMs: lijst[1]!.startMs + 2 * HOUR }) as Entry[];
+  assert.equal(later.length, 2);
+  assert.equal(later[1]!.startMs, lijst[1]!.startMs + HOUR);
+  assert.equal(typeof withEdit(lijst, a.startMs, { ...a, startMs: lijst[1]!.startMs, endMs: lijst[1]!.endMs }), "string");
+  assert.equal(typeof withEdit(lijst, a.startMs, { ...a, endMs: a.startMs - 1 }), "string");
+  assert.equal(typeof withEdit(lijst, a.startMs, { ...a, toPercent: 120 }), "string");
+  assert.equal(typeof withEdit(lijst, 42, a), "string");
 });

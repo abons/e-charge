@@ -37,8 +37,8 @@ import {
   manualEntry,
   parseEntries,
   toMarkdown,
+  withEdit,
   withEntry,
-  withKm,
   withMeterAsPercent,
   withoutEntry,
   type Entry,
@@ -1596,7 +1596,7 @@ function renderLogbook(): void {
     li.append(datum, pct, rest, wis);
     li.classList.add("tap");
     li.addEventListener("click", (ev) => {
-      if (ev.target !== wis) openKmDialog(e);
+      if (ev.target !== wis) openEntryDialog(e);
     });
     (i < LOG_LATEST ? logList : logRest).append(li);
   });
@@ -1938,37 +1938,83 @@ usageDialog.addEventListener("click", (e) => {
 });
 usageBox.addEventListener("click", toonRit as (e: Event) => void);
 
-// Km-stand achteraf bij een bewaarde beurt: tik op de regel in het logboek.
-const kmDialog = el<HTMLDialogElement>("kmdlg");
-const kmEdit = el<HTMLInputElement>("kmedit");
-const kmEditNote = el("kmeditnote");
-let kmEditStartMs = 0;
-function openKmDialog(e: Entry): void {
-  kmEditStartMs = e.startMs;
-  const dag = new Date(e.startMs).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
-  el("kmtext").textContent = `Beurt van ${dag}: ${e.fromPercent} → ${e.toPercent}%.`;
-  kmEdit.value = e.km === null ? "" : String(e.km);
-  kmEditNote.textContent = "Leeg laten wist de km-stand van deze beurt.";
-  kmDialog.showModal();
-  kmEdit.focus();
+// Een bewaarde beurt bewerken: tik op de regel in het logboek.
+const entryDialog = el<HTMLDialogElement>("entrydlg");
+const eStart = el<HTMLInputElement>("e-start");
+const eEnd = el<HTMLInputElement>("e-end");
+const eFrom = el<HTMLInputElement>("e-from");
+const eTo = el<HTMLInputElement>("e-to");
+const eKm = el<HTMLInputElement>("e-km");
+const eKwh = el<HTMLInputElement>("e-kwh");
+const eEur = el<HTMLInputElement>("e-eur");
+const eAmps = el<HTMLSelectElement>("e-amps");
+const eEst = el<HTMLInputElement>("e-est");
+const eNote = el("e-note");
+for (const amps of CHARGE_CURRENTS_A) eAmps.append(new Option(`${amps} A`, String(amps)));
+let editing: Entry | null = null;
+const lokaalVeld = (ms: number): string => {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+const veld = (n: number | null): string => (n === null ? "" : String(n));
+function openEntryDialog(e: Entry): void {
+  editing = e;
+  eStart.value = lokaalVeld(e.startMs);
+  eEnd.value = lokaalVeld(e.endMs);
+  eFrom.value = veld(e.fromPercent);
+  eTo.value = veld(e.toPercent);
+  eKm.value = veld(e.km);
+  eKwh.value = veld(e.kwh);
+  eEur.value = veld(e.eur);
+  eAmps.value = e.amps === null ? "" : String(e.amps);
+  eEst.checked = e.estimated === true;
+  eNote.textContent = "Een leeg veld wist die waarde. Start en eind blijven op de seconde staan zolang je ze niet aanraakt.";
+  entryDialog.showModal();
 }
-function saveKmDialog(): void {
-  const raw = kmEdit.value.trim();
-  const km = raw === "" ? null : parseGetal(raw);
-  if (raw !== "" && (km === null || km < 0)) {
-    kmEditNote.textContent = "Dat is geen km-stand.";
+function saveEntryDialog(): void {
+  const oud = editing;
+  if (oud === null) return;
+  // Een veld dat je niet aanraakt houdt de exacte milliseconde van de beurt: de start is de sleutel van de regel.
+  const tijd = (input: HTMLInputElement, was: number): number =>
+    input.value === lokaalVeld(was) ? was : input.value === "" ? NaN : new Date(input.value).getTime();
+  const getal = (input: HTMLInputElement): number | null | undefined => {
+    if (input.value.trim() === "") return null;
+    return parseGetal(input.value) ?? undefined;
+  };
+  const velden = { from: getal(eFrom), to: getal(eTo), km: getal(eKm), kwh: getal(eKwh), eur: getal(eEur) };
+  if (velden.from == null || velden.to == null) {
+    eNote.textContent = "Vul Start% en Eind% in als getal.";
     return;
   }
-  writeLogbook(withKm(logbook, kmEditStartMs, km === null ? null : Math.round(km)));
-  kmDialog.close();
+  if (velden.km === undefined || velden.kwh === undefined || velden.eur === undefined) {
+    eNote.textContent = "Km, kWh en € zijn getallen (of leeg).";
+    return;
+  }
+  const next: Entry = {
+    ...oud,
+    startMs: tijd(eStart, oud.startMs),
+    endMs: tijd(eEnd, oud.endMs),
+    fromPercent: Math.round(velden.from),
+    toPercent: Math.round(velden.to),
+    km: velden.km === null ? null : Math.round(velden.km),
+    kwh: velden.kwh,
+    eur: velden.eur,
+    amps: eAmps.value === "" ? null : Number(eAmps.value),
+    estimated: eEst.checked,
+  };
+  const uit = withEdit(logbook, oud.startMs, next);
+  if (typeof uit === "string") {
+    eNote.textContent = uit;
+    return;
+  }
+  writeLogbook(uit);
+  entryDialog.close();
   renderLogbook();
   render();
 }
-el("kmsave").addEventListener("click", saveKmDialog);
-el("kmclose").addEventListener("click", () => kmDialog.close());
-kmEdit.addEventListener("keydown", (ev) => {
-  if (ev.key === "Enter") saveKmDialog();
-});
-kmDialog.addEventListener("click", (ev) => {
-  if (ev.target === kmDialog) kmDialog.close();
+el("e-save").addEventListener("click", saveEntryDialog);
+el("e-close").addEventListener("click", () => entryDialog.close());
+entryDialog.addEventListener("click", (ev) => {
+  if (ev.target === entryDialog) entryDialog.close();
 });
