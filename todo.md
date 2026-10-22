@@ -43,6 +43,8 @@ logregel). **Nog niet op een echte telefoon gezien.**
   alleen een nog geschatte beurt aan (`updatableFinished`, `core/logbook.ts`), dus na een echte aflezing
   staan 💾 en 📋 uit en zegt de regel "Geen beurt om te bewaren". Kijk of de drie beurten onder het
   formulier goed vallen, en of "Afgelezen bij afkoppelen" op één regel past.
+- **De bewerk-modal op de telefoon bekijken** (2026-10-22, 125 tests groen, **niet in een browser of op de telefoon gezien**): tik op een regel in Loggen opent `#entrydlg` (`openEntryDialog` onderaan `main.ts`, `withEdit` in `core/logbook.ts`). Niet gezien: de datetime-local-kiezer van Android, of de modal in het scherm past met toetsenbord, en een start verschuiven (oude regel weg, wisbewijs bij delen).
+- **Km-stand van 8 okt** (regel is leeg): zoek de echte teller (foto dashboard?). Berekend ~97.420 km ± 35, maar 2→10 okt geeft 3,06 km/pp tegen ~2,0 in september: mogelijk elders bijgeladen of een foute start%/km. Invullen kan via tik op de regel.
 - **Echte waarden in de geschatte logregels** (2026-10-06): 27 sep eind% 85 en km 97195, 2 okt
   start% 60 — in de app (× en opnieuw invoeren) én in `log.md`. De app slaat die regels sinds
   2026-10-06 zelf over (`geschat` in `opm`), dus er is geen vals getal meer; met echte waarden telt

@@ -164,6 +164,7 @@ export function withEdit(entries: Entry[], oldStartMs: number, next: Entry): Ent
   if (!Number.isFinite(next.startMs) || !Number.isFinite(next.endMs)) return "Vul een start en een eind in.";
   if (next.endMs < next.startMs) return "Het eind ligt vóór de start.";
   for (const p of [next.fromPercent, next.toPercent]) if (!(p >= 0 && p <= 100)) return "Een percentage ligt tussen 0 en 100.";
+  if (next.toPercent < next.fromPercent) return "Eind% ligt onder Start%.";
   if (next.startMs !== oldStartMs && entries.some((e) => e.startMs === next.startMs)) return "Er is al een beurt met deze start.";
   for (const v of [next.km, next.kwh, next.eur]) if (v !== null && v < 0) return "Km, kWh en € zijn niet negatief.";
   const rest = entries.filter((e) => e.startMs !== oldStartMs);

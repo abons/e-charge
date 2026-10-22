@@ -2009,6 +2009,10 @@ function saveEntryDialog(): void {
     return;
   }
   writeLogbook(uit);
+  // De laatst afgesloten beurt wijst met zijn start naar deze regel; zonder dit maakt 💾 er een tweede van.
+  if (finished !== null && finished.startMs === oud.startMs && next.startMs !== oud.startMs) {
+    writeFinished({ ...finished, startMs: next.startMs, endMs: next.endMs });
+  }
   entryDialog.close();
   renderLogbook();
   render();

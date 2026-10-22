@@ -42,6 +42,7 @@ import {
   withoutEntry,
   type Entry,
 } from "../src/core/logbook.js";
+import { stampChanges } from "../src/core/sync.js";
 import { clock, dayLabel, dayOffset, duration, number as nl } from "../src/core/time.js";
 
 /** De rekenkern en de weergave. Eén laadsessie is niet te controleren met een debugger, dus hier. */
@@ -730,4 +731,10 @@ test("withEdit: vervangt de beurt, ook als de start verandert, en weigert onzin"
   assert.equal(typeof withEdit(lijst, a.startMs, { ...a, endMs: a.startMs - 1 }), "string");
   assert.equal(typeof withEdit(lijst, a.startMs, { ...a, toPercent: 120 }), "string");
   assert.equal(typeof withEdit(lijst, 42, a), "string");
+  assert.equal(typeof withEdit(lijst, a.startMs, { ...a, fromPercent: 90, toPercent: 50 }), "string");
+  // een andere start legt een wisbewijs voor de oude vast (delen met een partner) en stempelt de nieuwe
+  const nieuw = { ...a, startMs: lijst[1]!.startMs + HOUR, endMs: lijst[1]!.startMs + 2 * HOUR };
+  const st = stampChanges(lijst, later, {}, 777);
+  assert.equal(st.gone[String(a.startMs)], 777);
+  assert.equal(st.logbook.find((e) => e.startMs === nieuw.startMs)!.savedAt, 777);
 });

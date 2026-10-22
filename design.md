@@ -446,3 +446,16 @@ prijzen en RDW), en de eerste die *schrijft*.
   van de tussenbeurt er is, splitst het vanzelf.
 - **Uitleg in de modal**: `usageSkipNote` zegt hoeveel ritten er zijn en waarom sommige ontbreken
   (geen km, te kort, te lang, grijs). Zonder die regel is "4 van 9" niet te duiden.
+
+## Een bewaarde beurt bewerken: tik op de regel (2026-10-22)
+
+- **Wat**: een tik op een regel in het logboek opent `#entrydlg` met alle velden (start, eind, start%, eind%,
+  km, kWh, €, stand, geschat-vinkje). `withEdit` in `core/logbook.ts` vervangt de regel en geeft een tekst
+  terug bij onzin (eind vóór start, % buiten 0–100, negatief getal, start van een andere beurt).
+- **Waarom niet ×-en-opnieuw**: dat was de enige route om een fout te herstellen en wist de `savedAt`/km van
+  de rest van de regel; een km-stand achteraf (de beurt van 8 okt had er geen) is nu één tik.
+- **De start is de sleutel** (`withEntry`, `stampChanges`): een andere start = oude regel weg (wisbewijs voor
+  het delen) en een nieuwe erbij. Een niet aangeraakt datum/tijd-veld houdt de exacte milliseconde.
+- **Geen schatting invullen**: een km-stand van 8 okt uit de percentages (~97.420 km ± 35) is berekend, niet
+  gemeten; het paar 2→10 okt komt op 3,06 km/pp tegen ~2,0 in september en is dus verdacht. Alleen een echte
+  aflezing hoort erin; zo niet, leeg laten of met het geschat-vinkje.
