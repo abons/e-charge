@@ -57,12 +57,6 @@ logregel). **Nog niet op een echte telefoon gezien.**
   de snelheid niet verschuift (unit-getest; `huidigIsSchatting` in `main.ts`), en een beurt op 8 A
   moet "geschat uit 16 A" zeggen.
 
-- **Draai `npm run kosten` zodra er een machine met netwerk aan de repo hangt.** De bouwsessies van
-  Claude mogen `public.api.energyzero.nl` niet bereiken, dus elke regel die uit de app in `log.md`
-  wordt geplakt zonder bedrag (een beurt bewaard zonder bereik, of vóór 2026-09-26) blijft leeg tot
-  iemand het script lokaal draait. Eerst `-- --dry-run` om te kijken, dan zonder; daarna de diff
-  nakijken en committen. `npm run calibrate` laat meteen de kosten per km zien.
-
 ## Openstaand
 
 - **Delen met een partner op twee telefoons proberen** (2026-10-10). Staat live: Firebase-project
