@@ -19,6 +19,7 @@ import {
   carFromPlate,
   carKey,
   carTitle,
+  formatPlate,
   isPlate,
   normalizePlate,
   parseCars,
@@ -1093,6 +1094,24 @@ function renderCarList(): void {
       else renderCarList();
     });
     li.append(kies);
+    const kenteken = c.plate;
+    if (kenteken !== null) {
+      // De tekst van een knop is niet te selecteren; dit is de weg om het kenteken aan je partner te geven.
+      const tekst = formatPlate(kenteken);
+      const kopie = document.createElement("button");
+      kopie.type = "button";
+      kopie.textContent = "📋";
+      kopie.setAttribute("aria-label", `Kopieer kenteken ${tekst}`);
+      kopie.addEventListener("click", () => {
+        const mislukt = (): void => { carNote.textContent = `Kopiëren lukte niet. Het kenteken is ${tekst}.`; };
+        if (navigator.clipboard === undefined) return mislukt();
+        void navigator.clipboard.writeText(tekst).then(() => {
+          kopie.textContent = "✓";
+          setTimeout(() => { kopie.textContent = "📋"; }, 2000);
+        }, mislukt);
+      });
+      li.append(kopie);
+    }
     if (cars.length > 1) {
       const weg = document.createElement("button");
       weg.type = "button";
