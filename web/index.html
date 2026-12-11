@@ -212,6 +212,11 @@
   #t-copy { background: transparent; color: #c9c9c9; box-shadow: inset 0 0 0 1px #5a5a5c; }
   #t-save:disabled, #t-copy:disabled { background: #3a3a3c; color: #9a9a9a; box-shadow: none; cursor: default; }
   #t-note { min-height: 3em; }
+  #t-import { background: transparent; color: #c9c9c9; box-shadow: inset 0 0 0 1px #5a5a5c; }
+  .pastelabel { display: block; color: #9a9a9a; font-size: 13px; margin: 12px 0 4px; }
+  #t-paste { width: 100%; background: #121213; color: #eee; border: 1px solid #3a3a3c; border-radius: 10px;
+             padding: 8px 10px; font: 12px/1.4 ui-monospace, monospace; resize: vertical; }
+  #t-paste:focus { outline: none; border-color: #7fd4a0; }
   .logblock .entry #t-date { width: 172px; }
   .logblock .field { margin: 0 0 8px; }
   .logblock .entry input { width: 132px; font-size: 18px; padding: 10px 12px; }
@@ -465,12 +470,22 @@
       <label class="check"><input type="checkbox" id="t-full" checked> Vol getankt</label>
       <div class="actions">
         <button id="t-save" type="button">⛽ Bewaar tankbeurt</button>
-        <button id="t-copy" type="button">📋 Kopieer tanklog</button>
       </div>
       <p class="loghint" id="t-note"></p>
       </div>
       <ul class="loglist" id="tanklist"></ul>
-      <p class="loghint" id="t-hint" hidden></p>
+      <details class="logold">
+        <summary id="t-oldsum">Plakken en kopiëren</summary>
+        <ul class="loglist" id="tankrest"></ul>
+        <!-- Een oude tanklog erin: de tabel van "Kopieer tanklog", of cellen uit een spreadsheet. -->
+        <label for="t-paste" class="pastelabel">Plak een tanklog (datum, km, liter, €, vol), bv. uit een spreadsheet</label>
+        <textarea id="t-paste" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        <div class="actions">
+          <button id="t-import" type="button">Voeg toe</button>
+          <button id="t-copy" type="button">📋 Kopieer tanklog</button>
+        </div>
+        <p class="loghint" id="t-hint" hidden></p>
+      </details>
     </div>
 
   </div>

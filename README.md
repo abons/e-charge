@@ -69,6 +69,10 @@ cent per km) wordt gerekend van volle tank tot volle tank, dus het verschijnt na
 tanken; een beurt die niet vol was telt mee in het eerstvolgende volle stuk. De tanklog blijft op de
 telefoon en wordt niet gedeeld: kopieer hem af en toe met *Kopieer tanklog*.
 
+Een oude tanklog plak je in het klapblok onder de lijst: de tabel die *Kopieer tanklog* maakt, of cellen
+uit een spreadsheet met een kopregel (`Datum`, `kmstand`, `liter`, `bedrag`, `vol` — andere kolommen
+worden overgeslagen). Twee keer plakken geeft geen dubbele beurten.
+
 ## Installeren
 
 **<https://abons.github.io/e-charge/>** — open die pagina op je telefoon en kies *Toevoegen aan

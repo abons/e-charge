@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { carKey, parseCars } from "../src/core/car.js";
-import { parseTanks, stretches, tanksToMarkdown, usage, withTank, withoutTank, type Tank } from "../src/core/fuel.js";
+import { parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "../src/core/fuel.js";
 
 const tank = (id: number, km: number, liters: number, eur: number | null = null, full = true): Tank => ({
   id,
@@ -91,6 +91,39 @@ test("tanksToMarkdown: komma's, een leeg bedrag blijft leeg", () => {
     tanksToMarkdown([tank(1, 1000, 40.5, 70.1), tank(2, 1300, 10, null, false)]),
     ["| datum | km | liter | € | vol |", "| --- | --- | --- | --- | --- |", "| 2026-12-11 | 1000 | 40,50 | 70,10 | ja |", "| 2026-12-11 | 1300 | 10,00 |  | nee |"].join("\n"),
   );
+});
+
+test("parseTankTable: leest terug wat tanksToMarkdown schrijft", () => {
+  const lijst = [tank(1, 1000, 40.5, 70.1), tank(2, 1300, 10, null, false)];
+  const terug = parseTankTable(tanksToMarkdown(lijst));
+  assert.equal(terug.skipped, 0);
+  assert.deepEqual(terug.tanks, lijst.map(({ id: _id, ...rest }) => rest));
+});
+
+test("parseTankTable: cellen uit een spreadsheet (tabs, d-m-jjjj, € en duizendpunt), zonder vol-kolom = vol", () => {
+  const { tanks, skipped } = parseTankTable("26-8-2017\t70.033\t36,14\t€ 53,09\n2017/09/15\t70912\t38.13\t\tnee\n31-2-2018\t71000\t30\nonzin");
+  assert.deepEqual(tanks, [
+    { date: "2017-08-26", km: 70033, liters: 36.14, eur: 53.09, full: true },
+    { date: "2017-09-15", km: 70912, liters: 38.13, eur: null, full: false },
+  ]);
+  assert.equal(skipped, 2);
+});
+
+test("parseTankTable: een kopregel herschikt de kolommen (eigen spreadsheet met gereden en km per liter)", () => {
+  const plak = "Datum\tkmstand\tgereden\tkm per liter\tbedrag\tliter\tb/l\n14-5-2022\t110736\t759\t28,08\t21,68\t10,23\t2,12\n22-5-2022\t110943\t207\t20,2\t\t\t#DEEL/0!";
+  const { tanks, skipped } = parseTankTable(plak);
+  assert.deepEqual(tanks, [{ date: "2022-05-14", km: 110736, liters: 10.23, eur: 21.68, full: true }]);
+  assert.equal(skipped, 1);
+});
+
+test("withImported: twee keer plakken geeft geen dubbele beurten", () => {
+  const plak = parseTankTable(tanksToMarkdown([tank(1, 1000, 40), tank(2, 1600, 30)])).tanks;
+  const eerst = withImported([], plak, 100);
+  assert.equal(eerst.added, 2);
+  assert.deepEqual(eerst.tanks.map((t) => t.id), [100, 101]);
+  const nogmaals = withImported(eerst.tanks, plak, 200);
+  assert.equal(nogmaals.added, 0);
+  assert.equal(nogmaals.tanks.length, 2);
 });
 
 test("parseCars: het brandstofvinkje overleeft de opslag, en ontbreekt bij een elektrische auto", () => {

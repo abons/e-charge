@@ -47,7 +47,7 @@ import {
 } from "./core/logbook.js";
 import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost, eurPerKm, type Cost } from "./core/price.js";
 import { parseGetal } from "./core/parse.js";
-import { isDate, parseTanks, stretches, tanksToMarkdown, usage, withTank, withoutTank, type Tank } from "./core/fuel.js";
+import { isDate, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, number as nl } from "./core/time.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
@@ -195,6 +195,12 @@ const tankCopy = el<HTMLButtonElement>("t-copy");
 const tankNote = el("t-note");
 const tankList = el<HTMLUListElement>("tanklist");
 const tankHint = el("t-hint");
+const tankRest = el<HTMLUListElement>("tankrest");
+const tankOldSum = el("t-oldsum");
+const tankPaste = el<HTMLTextAreaElement>("t-paste");
+const tankImport = el<HTMLButtonElement>("t-import");
+/** Zoveel tankbeurten staan open onder het formulier; de rest zit in het klapblok. */
+const TANK_LATEST = 5;
 const carSaveButton = el<HTMLButtonElement>("carsave");
 const carCloseButton = el<HTMLButtonElement>("carclose");
 
@@ -1110,12 +1116,16 @@ function renderTanks(): void {
   }
   const perBeurt = new Map(stukken.map((s) => [s.endId, s]));
   tankList.replaceChildren();
-  for (const t of [...tanks].reverse()) {
+  tankRest.replaceChildren();
+  [...tanks].reverse().forEach((t, i) => {
     const li = document.createElement("li");
     const datum = document.createElement("span");
     datum.className = "datum";
     const [jaar, maand, dag] = t.date.split("-").map(Number);
-    datum.textContent = new Date(jaar ?? 0, (maand ?? 1) - 1, dag ?? 1).toLocaleDateString("nl-NL", { day: "2-digit", month: "short" });
+    // Een geplakte tanklog gaat jaren terug: buiten dit jaar staat het jaar erbij.
+    const opties: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" };
+    if (jaar !== new Date().getFullYear()) opties.year = "2-digit";
+    datum.textContent = new Date(jaar ?? 0, (maand ?? 1) - 1, dag ?? 1).toLocaleDateString("nl-NL", opties);
     const liters = document.createElement("span");
     liters.className = "pct";
     liters.textContent = `${nl(t.liters, 2)} l`;
@@ -1135,8 +1145,9 @@ function renderTanks(): void {
     wis.title = "Verwijder deze tankbeurt";
     wis.addEventListener("click", () => removeTank(t.id));
     li.append(datum, liters, rest, wis);
-    tankList.append(li);
-  }
+    (i < TANK_LATEST ? tankList : tankRest).append(li);
+  });
+  tankOldSum.textContent = tanks.length > TANK_LATEST ? `Eerdere tankbeurten, plakken en kopiëren (${tanks.length - TANK_LATEST})` : "Plakken en kopiëren";
   tankCopy.disabled = tanks.length === 0;
   tankHint.hidden = tanks.length === 0;
   tankHint.textContent =
@@ -1194,8 +1205,29 @@ function saveTank(): void {
       : `Bewaard. Sinds de vorige volle tank: ${nl(u.per100)} l/100 km (1 op ${nl(u.kmPerLiter)}) over ${Math.round(u.km)} km.`;
 }
 
+/** Een oude tanklog erbij (spreadsheet of een eerdere kopie); dubbele beurten komen er niet in. */
+function importTanks(): void {
+  const { tanks: gelezen, skipped } = parseTankTable(tankPaste.value);
+  if (gelezen.length === 0) {
+    tankHint.hidden = false;
+    tankHint.textContent = "Geen tankbeurten gevonden. Per regel: datum, km-stand, liters, bedrag, vol — gescheiden door tabs, | of ;.";
+    return;
+  }
+  const { tanks: samen, added } = withImported(tanks, gelezen, Date.now());
+  const gelukt = writeTanks(samen);
+  tankPaste.value = "";
+  tankTeWissen = null;
+  renderTanks();
+  tankHint.textContent =
+    `${added} tankbeurt${added === 1 ? "" : "en"} toegevoegd` +
+    (gelezen.length > added ? `, ${gelezen.length - added} stond${gelezen.length - added === 1 ? "" : "en"} er al` : "") +
+    (skipped > 0 ? `, ${skipped} regel${skipped === 1 ? "" : "s"} niet te lezen` : "") +
+    (gelukt ? "." : ". De opslag weigerde: na het sluiten zijn ze weg.");
+}
+
 const TANK_COPY_LABEL = "📋 Kopieer tanklog";
 tankSave.addEventListener("click", saveTank);
+tankImport.addEventListener("click", importTanks);
 tankCopy.addEventListener("click", () => {
   if (tanks.length === 0) return;
   const tekst = tanksToMarkdown(tanks);

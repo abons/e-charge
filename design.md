@@ -479,4 +479,10 @@ De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten e
   de velden van een laadlogboek toe, en tankbeurten in het `logbook`-veld zetten zou een telefoon met een
   oudere bundel ze laten wegfilteren en terugschrijven. Eigen sleutel `carKey("tanklog", id)`, geen
   back-upopnamen; daarom wissen in twee tikken en een kopieerknop (markdown-tabel, zonder kenteken).
+- **Plakken** (`parseTankTable`/`withImported`): de oude tanklog van de eigenaar stond in een eigen
+  spreadsheet (2017–2022, 67 beurten). Het klapblok neemt de tabel van *Kopieer tanklog* terug, of cellen
+  uit een spreadsheet; een kopregel die met `Datum` begint wijst de kolommen aan (`kmstand`, `liter`,
+  `bedrag`, `vol`), zodat zijn eigen kolommen `gereden` en `km per liter` niets verstoren. Zonder vol-kolom
+  telt een beurt als vol. Dezelfde km-stand met dezelfde liters is dezelfde beurt: twee keer plakken mag.
+  Liever plakken dan een bestand kiezen: een spreadsheet-app op de telefoon kopieert cellen als tabs.
 - **Afgewezen: een schatting van het bereik of de tankinhoud.** De app weet niet hoe vol de tank is.

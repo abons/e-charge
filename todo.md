@@ -17,6 +17,10 @@ logregel). **Nog niet op een echte telefoon gezien.**
   412×915): zet de Auris erin met het vinkje Brandstofauto. Niet gezien: de datumkiezer van Android, of
   ⛽ Bewaar boven het toetsenbord blijft, en de lijst bij veel tankbeurten (alles staat onder elkaar, niet
   ingeklapt). Een tankbeurt bewerken kan nog niet (wissen en opnieuw invoeren).
+  - **De oude Auris-tanklog erin plakken** (2026-12-11): 67 beurten uit `kilometerstand.xlsx` (2017-08 t/m
+    2022-05), als tabel naar de eigenaar gestuurd; in headless Chrome geplakt: 1 op 18,2, 8,9 ct/km over
+    40.522 km. De beurt van 14 mei 2022 (10,23 l na 759 km, "1,3 l/100 km") was vermoedelijk niet vol;
+    de spreadsheet zegt het niet. Plakken op de telefoon zelf is niet gezien.
 - **De autokeuze op de telefoon bekijken** (2026-10-06): kenteken koppelen en de ⓘ-modal zijn op de
   telefoon gezien (79 tests). **Nog niet gezien**: merk/model/uitvoering kiezen in de dialoog en de
   zin "schatting uit accugrootte" in de ⓘ voor een nieuwe auto. Probeer een tweede auto zonder kenteken.
