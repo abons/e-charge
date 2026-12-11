@@ -459,3 +459,24 @@ prijzen en RDW), en de eerste die *schrijft*.
 - **Geen schatting invullen**: een km-stand van 8 okt uit de percentages (~97.420 km ± 35) is berekend, niet
   gemeten; het paar 2→10 okt komt op 3,06 km/pp tegen ~2,0 in september en is dus verdacht. Alleen een echte
   aflezing hoort erin; zo niet, leeg laten of met het geschat-vinkje.
+
+## Een brandstofauto: tanklog in plaats van laden (2026-12-11)
+
+De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten en het verbruik bijhouden.
+
+- **Eén vinkje op de auto** (`Car.fuel`, "Brandstofauto" in de autodialoog). Met het vinkje staat er alleen
+  de tanklog: geen Laden, geen Loggen, geen tabbalk (`data-fuel` op `<body>`, gezet in `renderFuelMode`
+  via `renderCarButton`, waar elke autowissel langskomt). Niet uit RDW afgeleid: brandstof staat in een
+  andere dataset, en een tweede opzoeking voor iets wat één tik is hoort niet bij "alleen de prijs en het
+  kenteken".
+- **Verbruik is vol-tot-vol** (`stretches`/`usage` in `core/fuel.ts`): de liters van een volle beurt zijn wat
+  er sinds de vorige volle beurt verreden is. Een beurt die niet vol was telt mee in het eerstvolgende volle
+  stuk; wat vóór de eerste volle beurt ligt telt niet. Het totaal is liters ÷ kilometers opgeteld, geen
+  gemiddelde van gemiddelden. Kosten per km alleen over stukken waarvan elk bedrag is ingevuld.
+- **De km-stand is de volgorde**, niet de datum: de teller loopt nooit terug, een datum kan dubbel zijn en
+  achteraf ingevoerd worden.
+- **Niet gedeeld** (`startSync` krijgt voor een brandstofauto geen kenteken): de Firestore-regels staan alleen
+  de velden van een laadlogboek toe, en tankbeurten in het `logbook`-veld zetten zou een telefoon met een
+  oudere bundel ze laten wegfilteren en terugschrijven. Eigen sleutel `carKey("tanklog", id)`, geen
+  back-upopnamen; daarom wissen in twee tikken en een kopieerknop (markdown-tabel, zonder kenteken).
+- **Afgewezen: een schatting van het bereik of de tankinhoud.** De app weet niet hoe vol de tank is.

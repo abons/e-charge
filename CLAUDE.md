@@ -35,6 +35,8 @@ de zusters: `README.md` (wat/hoe bouwen), dit bestand (regels), `design.md` (keu
   `Start.estimated`, zegt ±25%; vervalt na drie eigen beurten, en de snelheid wordt al in de eerste
   beurt gemeten, `measureRate`/`learnRate`). Het kenteken staat nooit in een export,
   want `log.md` is publiek. Zie `design.md`.
+- **Brandstofauto (2026-12-11, de eigenaar):** `Car.fuel` toont alleen de tanklog (`core/fuel.ts`,
+  `#tankpanel`, `data-fuel` op `<body>`); verbruik vol-tot-vol, niet gedeeld. Zie `design.md`.
 - ⚠️ **Derde uitzondering, sinds 2026-10-10: delen met een partner** via Firestore (REST, `src/sync.ts`,
   puur in `core/sync.ts`), sleutel = hash van het kenteken, geen inlog. Uit zolang `src/sync-config.ts`
   leeg is. Gedeeld: logboek, sessie, laatst afgesloten. Zie `design.md`; regels in `README.md`.

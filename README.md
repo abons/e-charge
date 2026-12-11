@@ -61,6 +61,14 @@ verbruik. Gemeten tegen de Leaf van de eigenaar zat dat 23% te laag op de snelhe
 
 Vernieuw de accutabel met `node scripts/ev-data.mjs`.
 
+### Een brandstofauto: de tanklog
+
+Zet in het autovenster het vinkje **Brandstofauto** en de app toont voor die auto alleen een tanklog:
+datum, km-stand, liters, bedrag (mag leeg) en of je **vol** tankte. Het verbruik (l/100 km, "1 op",
+cent per km) wordt gerekend van volle tank tot volle tank, dus het verschijnt na de tweede keer vol
+tanken; een beurt die niet vol was telt mee in het eerstvolgende volle stuk. De tanklog blijft op de
+telefoon en wordt niet gedeeld: kopieer hem af en toe met *Kopieer tanklog*.
+
 ## Installeren
 
 **<https://abons.github.io/e-charge/>** — open die pagina op je telefoon en kies *Toevoegen aan

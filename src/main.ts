@@ -47,6 +47,7 @@ import {
 } from "./core/logbook.js";
 import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost, eurPerKm, type Cost } from "./core/price.js";
 import { parseGetal } from "./core/parse.js";
+import { isDate, parseTanks, stretches, tanksToMarkdown, usage, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, number as nl } from "./core/time.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
@@ -182,6 +183,18 @@ const evVariantSelect = el<HTMLSelectElement>("evvariant");
 const carModeSelect = el<HTMLSelectElement>("carmode");
 const carModeRow = el("carmoderow");
 const carKwhInput = el<HTMLInputElement>("car-kwh");
+const carFuelInput = el<HTMLInputElement>("car-fuel");
+const tankSum = el("tanksum");
+const tankDate = el<HTMLInputElement>("t-date");
+const tankKm = el<HTMLInputElement>("t-km");
+const tankLiters = el<HTMLInputElement>("t-liters");
+const tankEur = el<HTMLInputElement>("t-eur");
+const tankFull = el<HTMLInputElement>("t-full");
+const tankSave = el<HTMLButtonElement>("t-save");
+const tankCopy = el<HTMLButtonElement>("t-copy");
+const tankNote = el("t-note");
+const tankList = el<HTMLUListElement>("tanklist");
+const tankHint = el("t-hint");
 const carSaveButton = el<HTMLButtonElement>("carsave");
 const carCloseButton = el<HTMLButtonElement>("carclose");
 
@@ -1038,6 +1051,164 @@ function initCars(): void {
 /** Zonder gekozen auto staat er een uitnodiging; de opslag werkt intussen onder de sleutels van de eerste auto. */
 function renderCarButton(): void {
   carButton.textContent = cars.length === 0 ? "Kies je auto" : carTitle(car);
+  // Elke weg naar een andere of gewijzigde auto komt hier langs: dit is ook waar het scherm tussen
+  // laden en tanken wisselt.
+  renderFuelMode();
+}
+
+/** De tanklog van de huidige auto; alleen gevuld voor een brandstofauto. Blijft op deze telefoon (niet gedeeld). */
+let tanks: Tank[] = [];
+let tankTeWissen: number | null = null;
+
+function vandaag(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function renderFuelMode(): void {
+  const brandstof = car.fuel === true;
+  if (brandstof) document.body.dataset["fuel"] = "1";
+  else delete document.body.dataset["fuel"];
+  if (!brandstof) return;
+  try {
+    tanks = parseTanks(localStorage.getItem(carKey("tanklog", car.id)));
+  } catch {
+    tanks = [];
+  }
+  tankTeWissen = null;
+  tankNote.textContent = "";
+  if (tankDate.value === "") tankDate.value = vandaag();
+  renderTanks();
+}
+
+function writeTanks(value: Tank[]): boolean {
+  tanks = value;
+  try {
+    localStorage.setItem(carKey("tanklog", car.id), JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function renderTanks(): void {
+  const stukken = stretches(tanks);
+  const totaal = usage(stukken);
+  tankSum.replaceChildren();
+  if (totaal === null) {
+    tankSum.textContent =
+      tanks.length === 0
+        ? "Nog geen tankbeurten. Het verbruik verschijnt na twee keer vol tanken."
+        : "Het verbruik verschijnt na twee keer vol tanken: de liters van de tweede keer zijn wat je sinds de eerste verreed.";
+  } else {
+    const sterk = document.createElement("strong");
+    sterk.textContent = `${nl(totaal.per100)} l/100 km`;
+    const delen = [`1 op ${nl(totaal.kmPerLiter)}`];
+    if (totaal.eurPerKm !== null) delen.push(`${nl(totaal.eurPerKm * 100)} ct per km`);
+    delen.push(`over ${Math.round(totaal.km)} km`);
+    tankSum.append(sterk, document.createElement("br"), delen.join(" · "));
+  }
+  const perBeurt = new Map(stukken.map((s) => [s.endId, s]));
+  tankList.replaceChildren();
+  for (const t of [...tanks].reverse()) {
+    const li = document.createElement("li");
+    const datum = document.createElement("span");
+    datum.className = "datum";
+    const [jaar, maand, dag] = t.date.split("-").map(Number);
+    datum.textContent = new Date(jaar ?? 0, (maand ?? 1) - 1, dag ?? 1).toLocaleDateString("nl-NL", { day: "2-digit", month: "short" });
+    const liters = document.createElement("span");
+    liters.className = "pct";
+    liters.textContent = `${nl(t.liters, 2)} l`;
+    const rest = document.createElement("span");
+    rest.className = "rest";
+    const delen = [`${t.km} km`];
+    if (t.eur !== null) delen.push(`€ ${nl(t.eur, 2)}`);
+    const stuk = perBeurt.get(t.id);
+    const u = stuk === undefined ? null : usage([stuk]);
+    if (u !== null) delen.push(`${nl(u.per100)} l/100 km`);
+    if (!t.full) delen.push("niet vol");
+    rest.textContent = delen.join(" · ");
+    const wis = document.createElement("button");
+    wis.type = "button";
+    wis.className = "wis";
+    wis.textContent = tankTeWissen === t.id ? "Zeker?" : "×";
+    wis.title = "Verwijder deze tankbeurt";
+    wis.addEventListener("click", () => removeTank(t.id));
+    li.append(datum, liters, rest, wis);
+    tankList.append(li);
+  }
+  tankCopy.disabled = tanks.length === 0;
+  tankHint.hidden = tanks.length === 0;
+  tankHint.textContent =
+    `${tanks.length} tankbeurt${tanks.length === 1 ? "" : "en"} op deze telefoon, niet gedeeld. ` +
+    "Kopieer de tanklog af en toe ergens heen — het wissen van websitegegevens neemt deze lijst mee.";
+}
+
+/** Twee tikken: er is geen back-up van de tanklog. */
+function removeTank(id: number): void {
+  if (tankTeWissen !== id) {
+    tankTeWissen = id;
+    renderTanks();
+    return;
+  }
+  tankTeWissen = null;
+  writeTanks(withoutTank(tanks, id));
+  renderTanks();
+}
+
+function saveTank(): void {
+  const km = parseGetal(tankKm.value);
+  const liters = parseGetal(tankLiters.value);
+  const eur = tankEur.value.trim() === "" ? null : parseGetal(tankEur.value);
+  if (!isDate(tankDate.value)) {
+    tankNote.textContent = "Kies een datum.";
+    return;
+  }
+  if (km === null || km < 0 || !Number.isInteger(km)) {
+    tankNote.textContent = "Vul de km-stand in (hele kilometers).";
+    return;
+  }
+  if (liters === null || !(liters > 0) || liters > 200) {
+    tankNote.textContent = "Vul in hoeveel liter je tankte.";
+    return;
+  }
+  if (tankEur.value.trim() !== "" && (eur === null || eur < 0)) {
+    tankNote.textContent = "Het bedrag is een getal, of laat het leeg.";
+    return;
+  }
+  const tank: Tank = { id: Date.now(), date: tankDate.value, km, liters, eur, full: tankFull.checked };
+  const gelukt = writeTanks(withTank(tanks, tank));
+  tankTeWissen = null;
+  tankKm.value = "";
+  tankLiters.value = "";
+  tankEur.value = "";
+  tankFull.checked = true;
+  tankDate.value = vandaag();
+  renderTanks();
+  const stuk = stretches(tanks).find((s) => s.endId === tank.id);
+  const u = stuk === undefined ? null : usage([stuk]);
+  tankNote.textContent = !gelukt
+    ? "Bewaard voor nu, maar de opslag van de telefoon weigerde: na het sluiten is deze beurt weg."
+    : u === null
+      ? "Bewaard."
+      : `Bewaard. Sinds de vorige volle tank: ${nl(u.per100)} l/100 km (1 op ${nl(u.kmPerLiter)}) over ${Math.round(u.km)} km.`;
+}
+
+const TANK_COPY_LABEL = "📋 Kopieer tanklog";
+tankSave.addEventListener("click", saveTank);
+tankCopy.addEventListener("click", () => {
+  if (tanks.length === 0) return;
+  const tekst = tanksToMarkdown(tanks);
+  const mislukt = (): void => { tankCopy.textContent = "📋 Kopiëren lukte niet"; };
+  if (navigator.clipboard === undefined) mislukt();
+  else void navigator.clipboard.writeText(tekst).then(() => { tankCopy.textContent = "📋 Gekopieerd"; }, mislukt);
+  setTimeout(() => { tankCopy.textContent = TANK_COPY_LABEL; }, 4000);
+});
+// Enter verlaat het veld (zoals bij Huidig), zodat het toetsenbord zakt en de knop vrijkomt.
+for (const input of [tankKm, tankLiters, tankEur]) {
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") input.blur();
+  });
 }
 
 /**
@@ -1137,7 +1308,7 @@ function deleteCar(id: string): void {
     return;
   }
   try {
-    for (const kind of ["logbook", "session", "finished", "sync", "backup"] as const) localStorage.removeItem(carKey(kind, id));
+    for (const kind of ["logbook", "session", "finished", "sync", "backup", "tanklog"] as const) localStorage.removeItem(carKey(kind, id));
   } catch {
     /* de lijst is wat telt; weesgegevens in opslag doen niets */
   }
@@ -1228,6 +1399,8 @@ async function saveCar(): Promise<void> {
   } else {
     nieuw = { ...carFromPlate(plate, rdw ?? oud?.rdw ?? null, naam), ...bepaal(oud ?? null, matchEv(rdw ?? oud?.rdw ?? null)[0] ?? null) };
   }
+  if (carFuelInput.checked) nieuw.fuel = true;
+  else delete nieuw.fuel;
   writeCars(withCar(cars, nieuw));
   if (switchCar(nieuw.id)) {
     carDialog.close();
@@ -1266,6 +1439,7 @@ function openCarDialog(): void {
   carModeSelect.hidden = carModeRow.hidden = cars.length === 0;
   carModeSelect.value = "new";
   carKwhInput.value = "";
+  carFuelInput.checked = false;
   carDialog.showModal();
 }
 
@@ -1856,16 +2030,23 @@ for (const input of [plateInput, carNameInput]) {
   });
 }
 carCloseButton.addEventListener("click", () => carDialog.close());
+// Bij "Huidige auto aanpassen" staat het vinkje zoals de auto nu is; anders zou bewaren hem stil omzetten.
+carModeSelect.addEventListener("change", () => {
+  carFuelInput.checked = carModeSelect.value === "edit" && car.fuel === true;
+});
 
 /** De regel in de autodialoog over het delen: wat er mis is, of wanneer het voor het laatst lukte. */
 function renderSyncNote(): void {
   syncNote.textContent = !delenAan()
     ? ""
+    : car.fuel === true
+      ? "De tanklog blijft op deze telefoon en wordt niet gedeeld."
     : car.plate === null
       ? "Zet een kenteken bij deze auto (Huidige auto aanpassen) om sessie en logboek met je partner te delen."
       : syncStatus() || "Delen met je partner via dit kenteken.";
 }
-startSync({ plate: () => car.plate, read: sharedNow, apply: applyShared, historyAt, markHistory, addBackups }, renderSyncNote);
+// Een brandstofauto deelt niets: de Firestore-regels kennen alleen de velden van een laadlogboek.
+startSync({ plate: () => (car.fuel === true ? null : car.plate), read: sharedNow, apply: applyShared, historyAt, markHistory, addBackups }, renderSyncNote);
 
 render();
 setInterval(render, TICK_MS);

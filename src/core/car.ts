@@ -31,6 +31,8 @@ export interface Car {
   start: Start | null;
   /** De uitvoering uit de tabel (`evest.ts`) waar de schatting op rust; `null` als er geen is gekozen. */
   ev: string | null;
+  /** Een brandstofauto: geen laden, alleen de tanklog (`core/fuel.ts`). Ontbreekt bij een elektrische auto. */
+  fuel?: boolean;
 }
 
 /** De auto van vóór de autokeuze: de Leaf van de eigenaar, met zijn startwaarden uit `log.md`. */
@@ -165,14 +167,16 @@ export function parseCars(raw: string | null): Car[] {
     if (id === "" || seen.has(id)) continue;
     seen.add(id);
     const plate = tekst(o["plate"]);
-    cars.push({
+    const car: Car = {
       id,
       label: tekst(o["label"]),
       plate: isPlate(plate) ? plate : null,
       rdw: parseRdwStored(o["rdw"]),
       start: parseStart(o["start"]),
       ev: tekst(o["ev"]) === "" ? null : tekst(o["ev"]),
-    });
+    };
+    if (o["fuel"] === true) car.fuel = true;
+    cars.push(car);
   }
   return cars;
 }
@@ -185,7 +189,7 @@ export function activeCar(cars: Car[], id: string | null): Car | null {
 }
 
 /** Opslagsleutel van een per-auto-ding. De Leaf-auto houdt de oude sleutels, dus geen kopie bij adoptie. */
-export function carKey(kind: "logbook" | "session" | "finished" | "sync" | "backup", carId: string): string {
+export function carKey(kind: "logbook" | "session" | "finished" | "sync" | "backup" | "tanklog", carId: string): string {
   return carId === FIRST_CAR_ID ? `e-charge.${kind}` : `e-charge.${kind}.${carId}`;
 }
 

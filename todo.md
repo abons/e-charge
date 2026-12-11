@@ -13,6 +13,10 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 ## Hier begint de volgende sessie
 
+- **De tanklog op de telefoon bekijken** (2026-12-11, 137 tests groen, gezien in headless Chrome op
+  412×915): zet de Auris erin met het vinkje Brandstofauto. Niet gezien: de datumkiezer van Android, of
+  ⛽ Bewaar boven het toetsenbord blijft, en de lijst bij veel tankbeurten (alles staat onder elkaar, niet
+  ingeklapt). Een tankbeurt bewerken kan nog niet (wissen en opnieuw invoeren).
 - **De autokeuze op de telefoon bekijken** (2026-10-06): kenteken koppelen en de ⓘ-modal zijn op de
   telefoon gezien (79 tests). **Nog niet gezien**: merk/model/uitvoering kiezen in de dialoog en de
   zin "schatting uit accugrootte" in de ⓘ voor een nieuwe auto. Probeer een tweede auto zonder kenteken.

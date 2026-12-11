@@ -201,6 +201,18 @@
   .tabs button[aria-selected="true"] { color: #7fd4a0; box-shadow: inset 0 3px 0 #7fd4a0; }
   /* Met het toetsenbord open telt elke pixel: de balk gaat even weg (het toetsenbord is er dan al). */
   body:has(input:focus) .tabs { display: none; }
+  /* Een brandstofauto heeft alleen de tanklog: geen Laden, geen Loggen, geen tabbalk. */
+  body[data-fuel] #ladenpanel, body[data-fuel] #logbook, body[data-fuel] .tabs,
+  body:not([data-fuel]) #tankpanel { display: none; }
+  .tanksum { color: #c9c9c9; font-size: 15px; line-height: 1.5; margin: 4px 0 0; }
+  .tanksum strong { color: #7fd4a0; font-size: 22px; font-variant-numeric: tabular-nums; }
+  label.check { display: flex; gap: 8px; align-items: center; min-height: 44px; margin: 0; }
+  label.check input { width: 22px; height: 22px; accent-color: #7fd4a0; }
+  #t-save { background: #7fd4a0; color: #121213; font-size: 15px; min-height: 48px; flex-grow: 1; }
+  #t-copy { background: transparent; color: #c9c9c9; box-shadow: inset 0 0 0 1px #5a5a5c; }
+  #t-save:disabled, #t-copy:disabled { background: #3a3a3c; color: #9a9a9a; box-shadow: none; cursor: default; }
+  #t-note { min-height: 3em; }
+  .logblock .entry #t-date { width: 172px; }
   .logblock .field { margin: 0 0 8px; }
   .logblock .entry input { width: 132px; font-size: 18px; padding: 10px 12px; }
   .opt { color: #8a8a8a; font-size: 12px; font-weight: 400; }
@@ -417,6 +429,50 @@
       </details>
     </div>
 
+    <!--
+      De tanklog van een brandstofauto (`Car.fuel`): `main.ts` zet `data-fuel` op <body>, en dan staat
+      alleen dit paneel er (geen Laden, geen Loggen, geen tabbalk). Zelfde opbouw als Loggen: formulier
+      onderaan binnen duimbereik, de melding onder de knoppen.
+    -->
+    <div class="logblock" id="tankpanel">
+      <p class="tanksum" id="tanksum"></p>
+      <div class="logform">
+      <div class="field">
+        <label for="t-date">Datum</label>
+        <span class="entry"><input id="t-date" type="date"></span>
+      </div>
+      <div class="field">
+        <label for="t-km">Km-stand <span class="opt">teller</span></label>
+        <span class="entry">
+          <input id="t-km" type="number" min="0" step="1" inputmode="numeric" enterkeyhint="done" placeholder="84210">
+          <span class="unit">km</span>
+        </span>
+      </div>
+      <div class="field">
+        <label for="t-liters">Getankt</label>
+        <span class="entry">
+          <input id="t-liters" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="32,5">
+          <span class="unit">l</span>
+        </span>
+      </div>
+      <div class="field">
+        <label for="t-eur">Bedrag <span class="opt">mag leeg</span></label>
+        <span class="entry">
+          <input id="t-eur" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="61,40">
+          <span class="unit">€</span>
+        </span>
+      </div>
+      <label class="check"><input type="checkbox" id="t-full" checked> Vol getankt</label>
+      <div class="actions">
+        <button id="t-save" type="button">⛽ Bewaar tankbeurt</button>
+        <button id="t-copy" type="button">📋 Kopieer tanklog</button>
+      </div>
+      <p class="loghint" id="t-note"></p>
+      </div>
+      <ul class="loglist" id="tanklist"></ul>
+      <p class="loghint" id="t-hint" hidden></p>
+    </div>
+
   </div>
 
 </main>
@@ -498,6 +554,7 @@
   <select id="evvariant" disabled><option value="">Uitvoering…</option></select>
   <label for="carname">Eigen naam (als RDW niets vindt)</label>
   <input type="text" id="carname" autocomplete="off" maxlength="30">
+  <label class="check"><input type="checkbox" id="car-fuel"> Brandstofauto: tanklog in plaats van laden</label>
   <details>
     <summary>Startwaarden (optioneel)</summary>
     <label for="car-kwh">Staat je auto er niet bij? Bruikbare accu in kWh (voor een schatting)</label>
