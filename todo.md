@@ -13,13 +13,6 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 ## Hier begint de volgende sessie
 
-- **De invoer-ronde van 2026-10-10 op de telefoon bekijken** (Chromium: alleen de tabs gezien, 117
-  tests groen). Niet gezien: de Doel-knoppenrij (80/90/100) blijft staan als je er op tikt
-  (`mousedown preventDefault`); select-bij-focus en Enter-blur op Huidig tijdens een sessie (één
-  `change`, opnieuw verankeren); of Start boven het toetsenbord past nu de lege Nu-ongeveer-strook
-  wegvalt (`body:has(.pair input:focus)`); de tabbalk (20 px boven de rand, weg bij focus) naast de
-  navigatieknoppen; de omlijnde bijzaakknoppen; de rode `:invalid`-rand.
-
 - **De autokeuze op de telefoon bekijken** (2026-10-06): kenteken koppelen en de ⓘ-modal zijn op de
   telefoon gezien (79 tests). **Nog niet gezien**: merk/model/uitvoering kiezen in de dialoog en de
   zin "schatting uit accugrootte" in de ⓘ voor een nieuwe auto. Probeer een tweede auto zonder kenteken.
@@ -33,29 +26,6 @@ logregel). **Nog niet op een echte telefoon gezien.**
     `node scripts/ev-data.mjs`; bron en MIT-licentie: open-ev-data. Dacia en Toyota staan met de hand
     in `evextra.ts` (7 uitvoeringen; Spring en bZ4X uit ev-database, C-HR+ en Urban Cruiser met WLTP × 1,2).
 
-- **"Vergeten te starten? Voer achteraf in" en de regel onder 💾 op de telefoon bekijken**
-  (2026-10-06). Gebouwd nadat een aflezing van 3 okt de afgesloten beurt van 27 sep overschreef.
-  Gezien in een headless Chrome (foutmelding, bewaren, bedrag, oude beurt ongemoeid), niet op de
-  telefoon: de regel onder de knoppen, de groene rand van het open blok, de date/time-kiezers van
-  Android, en of het bedrag achteraf verschijnt voor een beurt van dagen terug.
-  Sinds 2026-10-10 (118 tests groen, **niet in een browser of op de telefoon gezien**): Loggen heeft het
-  formulier onderaan, de laatste 3 beurten eronder (`LOG_LATEST`) en de rest in `<details>`; 💾 vult
-  alleen een nog geschatte beurt aan (`updatableFinished`, `core/logbook.ts`), dus na een echte aflezing
-  staan 💾 en 📋 uit en zegt de regel "Geen beurt om te bewaren". Kijk of de drie beurten onder het
-  formulier goed vallen, en of "Afgelezen bij afkoppelen" op één regel past.
-- **De bewerk-modal op de telefoon bekijken** (2026-10-22, 125 tests groen, **niet in een browser of op de telefoon gezien**): tik op een regel in Loggen opent `#entrydlg` (`openEntryDialog` onderaan `main.ts`, `withEdit` in `core/logbook.ts`). Niet gezien: de datetime-local-kiezer van Android, of de modal in het scherm past met toetsenbord, en een start verschuiven (oude regel weg, wisbewijs bij delen).
-- **Km-stand van 8 okt** (regel is leeg): zoek de echte teller (foto dashboard?). Berekend ~97.420 km ± 35, maar 2→10 okt geeft 3,06 km/pp tegen ~2,0 in september: mogelijk elders bijgeladen of een foute start%/km. Invullen kan via tik op de regel.
-- **Echte waarden in de geschatte logregels** (2026-10-06): 27 sep eind% 85 en km 97195, 2 okt
-  start% 60 — in de app (× en opnieuw invoeren) én in `log.md`. De app slaat die regels sinds
-  2026-10-06 zelf over (`geschat` in `opm`), dus er is geen vals getal meer; met echte waarden telt
-  27 sep weer mee voor snelheid en bereik, en krijgt het km-paar van 26 → 27 sep en 27 sep → 2 okt
-  zijn waarde terug.
-- **De rekenkern op de telefoon: de twee paden die niet gezien zijn** (2026-10-06, geen aannames
-  meer). Gezien op de telefoon (7 regels): voetregel "mediaan van 6 laadbeurten", "2,0 km per
-  procentpunt uit 4 ritten", bijregel zonder "startwaarde", 43→80% geeft 3u 38m. **Niet gezien**,
-  omdat het het echte logboek vervuilt: ⏹ zonder aflezing moet een regel met `geschat` bewaren die
-  de snelheid niet verschuift (unit-getest; `huidigIsSchatting` in `main.ts`), en een beurt op 8 A
-  moet "geschat uit 16 A" zeggen.
 
 ## Openstaand
 
