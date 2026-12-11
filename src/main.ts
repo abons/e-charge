@@ -45,7 +45,7 @@ import {
   type Entry,
   updatableFinished,
 } from "./core/logbook.js";
-import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost, eurPerKm, type Cost } from "./core/price.js";
+import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost, eurPerKm, paidEurPerKm, type Cost } from "./core/price.js";
 import { parseGetal } from "./core/parse.js";
 import { isDate, parseTankLink, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, number as nl } from "./core/time.js";
@@ -131,6 +131,7 @@ const readyBySelect = el<HTMLSelectElement>("readyby");
 const tariffOut = el("tariff");
 const noteOut = el("note");
 const setupOut = el("setup");
+const logCostOut = el("logkosten");
 const kmInput = el<HTMLInputElement>("km");
 const pctInput = el<HTMLInputElement>("logpct");
 const saveButton = el<HTMLButtonElement>("savelog");
@@ -691,6 +692,13 @@ function renderSetup(): void {
         ? "onbekend"
         : `${nl(km.value)} km per procentpunt (${startTekst()})`;
   setupOut.textContent = `Laadsnelheid: ${snelheid}. Bereik: ${bereik}.`;
+  // Wat een kilometer tot nu toe kostte, naast de schatting per beurt in Laden (`showCost`).
+  const betaald = paidEurPerKm(logbook, km.value);
+  logCostOut.hidden = betaald === null;
+  logCostOut.textContent =
+    betaald === null
+      ? ""
+      : `Tot nu toe ${nl(betaald.eurPerKm * 100)} ct per km: € ${nl(betaald.eur, 2)} over ${betaald.n} beurt${betaald.n === 1 ? "" : "en"} met een bedrag.`;
 }
 
 // En de tariefopbouw, uit dezelfde constanten als de kostensom (`price.ts`): de marktprijs per

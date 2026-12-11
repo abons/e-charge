@@ -485,6 +485,10 @@ De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten e
   `bedrag`, `vol`), zodat zijn eigen kolommen `gereden` en `km per liter` niets verstoren. Zonder vol-kolom
   telt een beurt als vol. Dezelfde km-stand met dezelfde liters is dezelfde beurt: twee keer plakken mag.
   Liever plakken dan een bestand kiezen: een spreadsheet-app op de telefoon kopieert cellen als tabs.
+- **Ook de Leaf zegt wat een km kostte** (`paidEurPerKm`, `#logkosten` in Loggen, 2026-12-11): de eigenaar
+  miste naast de ct/km van de tanklog die van de Leaf. Betaalde € per geladen procentpunt (beurten met
+  bedrag en afgelezen eind%) ÷ `kmPerPp`; niet per km tussen km-standen, want een beurt elders heeft km
+  zonder bedrag. Gemeten 2026-12-11: 5,4 ct/km (€ 66,05 over 19 beurten, 1,93 km/pp), Auris 8,9.
 - **Tanklog-link** (`parseTankLink`, `applyTankLink` in `main.ts`, 2026-12-11): de eigenaar vroeg de
   tanklog op de Auris te zetten, en de opslag zit op de telefoon. Dus een link
   `#tanklog=…&auto=…&naam=…`: bij openen wordt die auto brandstofauto (of komt erbij), gaan de beurten erin

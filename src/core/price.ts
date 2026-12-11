@@ -1,4 +1,5 @@
 import type { Setup } from "./charge.js";
+import type { Entry } from "./logbook.js";
 
 /**
  * De stroomprijs per kwartier, en wat een laadbeurt daarmee kost.
@@ -150,6 +151,25 @@ export function eurPerKm(avgEurPerKwh: number, setup: Setup): number | null {
   if (!(setup.ratePpPerHour > 0) || !(setup.kmPerPp > 0)) return null;
   // kWh uit de muur per procentpunt = vermogen ÷ snelheid; per kilometer daardoor delen.
   return (avgEurPerKwh * (setup.powerKw / setup.ratePpPerHour)) / setup.kmPerPp;
+}
+
+/**
+ * Wat een kilometer de Leaf werkelijk kostte, naast de 8,9 ct/km van de tanklog (2026-12-11, de eigenaar):
+ * de betaalde euro's per geladen procentpunt over het hele logboek, gedeeld door de kilometers per
+ * procentpunt (`kmPerPp` in `derive.ts`). Per procentpunt en niet per gereden km tussen twee km-standen,
+ * want een beurt elders (zonder bedrag) zou de kilometers zonder de kosten meetellen. Alleen beurten met
+ * een bedrag en een afgelezen eind% (`estimated` niet): een geschat procentpunt is geen gemeten noemer.
+ */
+export function paidEurPerKm(
+  entries: Entry[],
+  kmPerPp: number,
+): { eurPerKm: number; eur: number; n: number } | null {
+  if (!(kmPerPp > 0)) return null;
+  const mee = entries.filter((e) => e.eur !== null && e.eur > 0 && e.estimated !== true && e.toPercent > e.fromPercent);
+  if (mee.length === 0) return null;
+  const eur = mee.reduce((s, e) => s + (e.eur ?? 0), 0);
+  const pp = mee.reduce((s, e) => s + (e.toPercent - e.fromPercent), 0);
+  return { eurPerKm: eur / pp / kmPerPp, eur, n: mee.length };
 }
 
 /** Of elk moment van [startMs, endMs) een bekende prijs heeft — dan hoeft er niets opgehaald. */

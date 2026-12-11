@@ -6,6 +6,7 @@ import {
   SUPPLIER_MARKUP_EUR_PER_KWH,
   VAT,
   allInEurPerKwh,
+  paidEurPerKm,
   chargingCost,
   covered,
   eurPerKm,
@@ -152,4 +153,21 @@ test("covered: alleen waar als elk moment een prijs heeft", () => {
   assert.equal(covered(T0, T0 + 4 * Q + 1, prijzen), false);
   assert.equal(covered(T0 - 1, T0 + Q, prijzen), false);
   assert.equal(covered(T0, T0, []), true); // niets te laden, niets te weten
+});
+
+test("de werkelijke prijs per km: betaalde euro's per geladen procentpunt, gedeeld door km per procentpunt", () => {
+  const beurt = (from: number, to: number, eur: number | null, estimated = false) =>
+    ({ startMs: 0, endMs: 0, fromPercent: from, toPercent: to, km: null, kwh: null, eur, amps: 16, estimated });
+  const log = [
+    beurt(20, 80, 6), // 60 pp voor € 6
+    beurt(40, 80, 2), // 40 pp voor € 2
+    beurt(10, 90, 50, true), // geschat eind%: telt niet
+    beurt(30, 70, null), // elders geladen, geen bedrag: telt niet
+  ];
+  const r = paidEurPerKm(log, 2); // € 8 / 100 pp = 8 ct per pp, 2 km per pp
+  assert.equal(r?.n, 2);
+  assert.equal(r?.eur, 8);
+  assert.ok(Math.abs((r?.eurPerKm ?? 0) - 0.04) < 1e-12);
+  assert.equal(paidEurPerKm(log, NaN), null); // bereik onbekend
+  assert.equal(paidEurPerKm([beurt(30, 70, null)], 2), null);
 });
