@@ -71,7 +71,8 @@ telefoon en wordt niet gedeeld: kopieer hem af en toe met *Kopieer tanklog*.
 
 Een oude tanklog plak je in het klapblok onder de lijst: de tabel die *Kopieer tanklog* maakt, of cellen
 uit een spreadsheet met een kopregel (`Datum`, `kmstand`, `liter`, `bedrag`, `vol` — andere kolommen
-worden overgeslagen). Twee keer plakken geeft geen dubbele beurten.
+worden overgeslagen). Twee keer plakken geeft geen dubbele beurten. Het kan ook als link:
+`#tanklog=<tabel>&auto=<kenteken>&naam=<naam>` achter het adres zet de auto en zijn beurten in één tik.
 
 ## Installeren
 

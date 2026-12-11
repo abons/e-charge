@@ -47,7 +47,7 @@ import {
 } from "./core/logbook.js";
 import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost, eurPerKm, type Cost } from "./core/price.js";
 import { parseGetal } from "./core/parse.js";
-import { isDate, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
+import { isDate, parseTankLink, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, number as nl } from "./core/time.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
@@ -1225,6 +1225,51 @@ function importTanks(): void {
     (gelukt ? "." : ". De opslag weigerde: na het sluiten zijn ze weg.");
 }
 
+/**
+ * Een tanklog-link (`parseTankLink`) bij het openen: de auto met dat kenteken wordt brandstofauto (en
+ * bestaat hij niet, dan komt hij erbij), de beurten gaan erin zoals bij plakken, en de `#` gaat uit de
+ * adresbalk zodat herladen niets herhaalt. Draait vóór het lezen van sessie en logboek, dus kiezen is
+ * hier hetzelfde als wat `initCars` doet — behalve als de huidige auto een lopende laadbeurt heeft.
+ */
+function applyTankLink(): string | null {
+  const link = parseTankLink(location.hash);
+  if (link === null) return null;
+  history.replaceState(null, "", location.pathname + location.search);
+  const { tanks: gelezen } = parseTankTable(link.text);
+  const bestaand = link.plate === null ? (car.fuel === true ? car : undefined) : cars.find((c) => c.plate === link.plate || c.id === link.plate);
+  if (bestaand === undefined && link.plate === null) return null;
+  // De eerste auto houdt de sleutels van de Leaf: die wordt nooit stil een brandstofauto.
+  if (bestaand !== undefined && bestaand.fuel !== true && bestaand.id === FIRST_CAR_ID) return null;
+  const doel: Car = { ...(bestaand ?? carFromPlate(link.plate ?? "", null, link.label)), fuel: true };
+  if (doel.label === "" && link.label !== "") doel.label = link.label;
+  let oud: Tank[] = [];
+  try {
+    oud = parseTanks(localStorage.getItem(carKey("tanklog", doel.id)));
+  } catch {
+    /* geen opslag: dan blijft het bij deze sessie */
+  }
+  const { tanks: samen, added } = withImported(oud, gelezen, Date.now());
+  let gelukt = true;
+  try {
+    localStorage.setItem(carKey("tanklog", doel.id), JSON.stringify(samen));
+  } catch {
+    gelukt = false;
+  }
+  writeCars(withCar(cars, doel));
+  let laadtNog = false;
+  try {
+    laadtNog = doel.id !== car.id && localStorage.getItem(carKey("session", car.id)) !== null;
+  } catch {
+    /* zonder opslag loopt er ook geen sessie */
+  }
+  const zelfde = gelezen.length - added;
+  const telling = `${added} tankbeurt${added === 1 ? "" : "en"} toegevoegd` + (zelfde > 0 ? `, ${zelfde} stond${zelfde === 1 ? "" : "en"} er al` : "");
+  if (laadtNog) return null;
+  car = doel;
+  writeCarId(doel.id);
+  return gelukt ? `${telling}.` : `${telling}, maar de opslag weigerde: na het sluiten zijn ze weg.`;
+}
+
 const TANK_COPY_LABEL = "📋 Kopieer tanklog";
 tankSave.addEventListener("click", saveTank);
 tankImport.addEventListener("click", importTanks);
@@ -1878,7 +1923,13 @@ ampsSelect.value = String(readAmps());
 // percentage waarmee hij begon — anders staat er een leeg veld boven een lopende aftelling. En de
 // keuzelijst op de stand van de sessie: dat is de stand waar de aftelling op gerekend is.
 initCars();
+const tankLinkMelding = applyTankLink();
 renderCarButton();
+if (tankLinkMelding !== null) tankNote.textContent = tankLinkMelding;
+// Een link naar de al geopende pagina laadt hem niet opnieuw (alleen de `#` verandert): dan alsnog.
+window.addEventListener("hashchange", () => {
+  if (parseTankLink(location.hash) !== null) location.reload();
+});
 session = readSession();
 finished = readFinished();
 readSyncMeta();

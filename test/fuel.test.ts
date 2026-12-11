@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { carKey, parseCars } from "../src/core/car.js";
-import { parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "../src/core/fuel.js";
+import { parseTankLink, parseTankTable, parseTanks, stretches, tankLinkHash, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "../src/core/fuel.js";
 
 const tank = (id: number, km: number, liters: number, eur: number | null = null, full = true): Tank => ({
   id,
@@ -131,4 +131,15 @@ test("parseCars: het brandstofvinkje overleeft de opslag, en ontbreekt bij een e
   assert.equal("fuel" in (cars[0] ?? {}), false);
   assert.equal(cars[1]?.fuel, true);
   assert.equal(carKey("tanklog", "AB123C"), "e-charge.tanklog.AB123C");
+});
+
+test("een tanklog-link brengt tabel, kenteken en naam heelhuids over, en zonder tanklog is het geen link", () => {
+  const tabel = "| datum | km | liter | € | vol |\n| 2019-03-01 | 80.100 | 40,50 | 55,10 | ja |";
+  const link = parseTankLink(tankLinkHash(tabel, "AB123C", "Toyota Auris"));
+  assert.deepEqual(link, { plate: "AB123C", label: "Toyota Auris", text: tabel });
+  assert.equal(parseTankTable(link?.text ?? "").tanks.length, 1);
+  assert.equal(parseTankLink("#tanklog=x&auto=ab-12-3c")?.plate, "AB123C");
+  assert.equal(parseTankLink("#tanklog=x&auto=kort")?.plate, null);
+  assert.equal(parseTankLink(""), null);
+  assert.equal(parseTankLink("#auto=AB123C"), null);
 });

@@ -485,4 +485,10 @@ De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten e
   `bedrag`, `vol`), zodat zijn eigen kolommen `gereden` en `km per liter` niets verstoren. Zonder vol-kolom
   telt een beurt als vol. Dezelfde km-stand met dezelfde liters is dezelfde beurt: twee keer plakken mag.
   Liever plakken dan een bestand kiezen: een spreadsheet-app op de telefoon kopieert cellen als tabs.
+- **Tanklog-link** (`parseTankLink`, `applyTankLink` in `main.ts`, 2026-12-11): de eigenaar vroeg de
+  tanklog op de Auris te zetten, en de opslag zit op de telefoon. Dus een link
+  `#tanklog=…&auto=…&naam=…`: bij openen wordt die auto brandstofauto (of komt erbij), gaan de beurten erin
+  zoals bij plakken, en verdwijnt de `#`. Alles na de `#` blijft in de browser; de link met kenteken staat
+  nooit in de repo. Niet bij de eerste auto (de Leaf-sleutels) en geen wissel tijdens een laadbeurt;
+  `hashchange` herlaadt, want een link naar de open pagina laadt hem anders niet opnieuw.
 - **Afgewezen: een schatting van het bereik of de tankinhoud.** De app weet niet hoe vol de tank is.

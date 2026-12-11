@@ -209,3 +209,31 @@ export function tanksToMarkdown(tanks: Tank[]): string {
   const rows = sortTanks(tanks).map((t) => `| ${t.date} | ${t.km} | ${cel(t.liters, 2)} | ${cel(t.eur, 2)} | ${t.full ? "ja" : "nee"} |`);
   return ["| datum | km | liter | € | vol |", "| --- | --- | --- | --- | --- |", ...rows].join("\n");
 }
+
+/** Wat een tanklog-link meebrengt: de tabel, en voor welke auto (kenteken, eigen naam). */
+export interface TankLink {
+  plate: string | null;
+  label: string;
+  text: string;
+}
+
+/**
+ * Een tanklog als link, `#tanklog=<tabel>&auto=<kenteken>&naam=<naam>`, zodat een tanklog in één tik op de
+ * telefoon staat. Alles staat ná de `#`: dat gaat niet naar de server, en de link zelf staat nergens in de
+ * repo (het kenteken hoort niet in iets publieks). Zonder `tanklog` is het geen tanklog-link: `null`.
+ */
+export function parseTankLink(hash: string): TankLink | null {
+  const p = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+  const text = p.get("tanklog");
+  if (text === null || text.trim() === "") return null;
+  const plate = (p.get("auto") ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return { plate: /^[A-Z0-9]{6}$/.test(plate) ? plate : null, label: (p.get("naam") ?? "").trim(), text };
+}
+
+/** De andere kant van `parseTankLink`: het stuk vanaf de `#`. */
+export function tankLinkHash(text: string, plate: string | null, label: string): string {
+  const p = new URLSearchParams({ tanklog: text });
+  if (plate !== null) p.set("auto", plate);
+  if (label !== "") p.set("naam", label);
+  return `#${p.toString()}`;
+}
