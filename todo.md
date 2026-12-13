@@ -21,6 +21,11 @@ logregel). **Nog niet op een echte telefoon gezien.**
     2022-05), als tabel naar de eigenaar gestuurd; in headless Chrome geplakt: 1 op 18,2, 8,9 ct/km over
     40.522 km. De beurt van 14 mei 2022 (10,23 l na 759 km, "1,3 l/100 km") was vermoedelijk niet vol;
     de spreadsheet zegt het niet. Plakken op de telefoon zelf is niet gezien.
+- **De laadtimer op de telefoon bekijken** (2026-12-13, gezien in headless Chrome 412×915):
+  tik op Start → tijd → ⚡. Niet gezien: de tijdkiezer van Android, een echte nacht (start op de timer,
+  bedrag bij ⏹), en wat de Leaf doet als je insteekt ná de timertijd (de app telt dan morgen).
+  - **De twee beurten met het verkeerde bedrag**: de eigenaar opent ze en tikt "↻ Reken € opnieuw"
+    (prijzen van dagen terug worden opgehaald, dus met bereik).
 - **De autokeuze op de telefoon bekijken** (2026-10-06): kenteken koppelen en de ⓘ-modal zijn op de
   telefoon gezien (79 tests). **Nog niet gezien**: merk/model/uitvoering kiezen in de dialoog en de
   zin "schatting uit accugrootte" in de ⓘ voor een nieuwe auto. Probeer een tweede auto zonder kenteken.

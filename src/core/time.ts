@@ -45,6 +45,23 @@ export function dayLabel(fromMs: number, ms: number): string | null {
   return WEEKDAYS[new Date(ms).getDay()] ?? null;
 }
 
+/**
+ * Het eerstvolgende moment ná [afterMs] waarop de klok [hhmm] aanwijst, voor de laadtimer van de
+ * auto: 01:00 is om 22:00 morgen, om 00:30 vandaag. Precies op de minuut zelf telt als de volgende
+ * dag. `null` bij iets dat geen `uu:mm` is.
+ */
+export function nextClock(hhmm: string, afterMs: number): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (m === null) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  const d = new Date(afterMs);
+  // Via de kalender en niet + 24 uur: de nacht van de zomertijd is geen 24 uur lang.
+  const op = (dagen: number): number => new Date(d.getFullYear(), d.getMonth(), d.getDate() + dagen, h, min).getTime();
+  return op(0) > afterMs ? op(0) : op(1);
+}
+
 /** Een getal met een Nederlandse komma: `2,0` — de app is Nederlands, dus ook de decimalen. */
 export function number(value: number, decimals = 1): string {
   return value.toFixed(decimals).replace(".", ",");

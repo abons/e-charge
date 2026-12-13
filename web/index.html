@@ -44,7 +44,7 @@
   dialog h2 { font-size: 16px; margin: 0 0 10px; }
   dialog input[type=text] { width: 100%; min-height: 44px; background: #121213; color: #eee;
             border: 1px solid #3a3a3c; border-radius: 10px; padding: 8px 12px; font: 600 18px system-ui, sans-serif; margin: 4px 0 8px; }
-  dialog input[type=datetime-local] { width: 100%; min-height: 44px; background: #121213; color: #eee;
+  dialog input[type=datetime-local], dialog input[type=time] { width: 100%; min-height: 44px; background: #121213; color: #eee;
             border: 1px solid #3a3a3c; border-radius: 10px; padding: 8px 12px; font: 600 16px system-ui, sans-serif; margin: 4px 0 8px; }
   dialog label.check { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
   dialog select { width: 100%; min-height: 44px; background: #121213; color: #eee; border: 1px solid #3a3a3c;
@@ -289,7 +289,9 @@
     <div class="out">
       <div class="line" id="nowline" hidden><span class="k">Nu ongeveer</span>
         <span><span class="v" id="nowpct">–</span><span class="day" id="nowkm"></span></span></div>
-      <div class="line"><span class="k" id="startlabel">Start</span><span class="v" id="start">--:--</span></div>
+      <!-- Tik: de laadtimer van de auto (`#timerdlg`). Zelfde regelhoogte als voorheen: alleen tekst erbij. -->
+      <div class="line tap" id="startline" role="button" tabindex="0" aria-haspopup="dialog"><span class="k" id="startlabel">Start</span>
+        <span><span class="v" id="start">--:--</span><span class="day" id="startday"></span><span class="chev" aria-hidden="true">›</span></span></div>
       <div class="line"><span class="k"><span id="durationlabel">Geschatte laadtijd</span><button class="info" id="infobtn" type="button" aria-label="Waar komt de laadtijd vandaan?">ⓘ</button></span><span class="v" id="duration">–</span></div>
       <div class="line hero"><span class="k">Klaar rond</span>
         <span><span class="v" id="ready">–</span><span class="day" id="readyday"></span></span></div>
@@ -511,12 +513,27 @@
     <label for="readyby">Auto klaar vóór</label>
     <select id="readyby"></select>
   </div>
+  <div class="row" id="advicetimerrow" hidden><button type="button" id="advicetimer">⏱ Zet als laadtimer</button></div>
   <p class="readout" id="readout">&nbsp;</p>
   <div id="chart"></div>
   <p class="legend" id="legend"></p>
   <p class="carnote">Prijs per kWh per kwartier, met opslag, energiebelasting en btw. De prijzen van
     morgen verschijnen rond 13:00. Sleep over de grafiek voor een kwartier.</p>
   <div class="row"><button type="button" id="priceclose">Sluiten</button></div>
+</dialog>
+
+<dialog id="timerdlg">
+  <h2>Laadtimer</h2>
+  <p class="infotext">Staat er in de auto een laadtimer? Vul in hoe laat hij begint: starttijd,
+    eindtijd, kosten en de logregel tellen dan vanaf dat tijdstip (het eerstvolgende na het insteken).</p>
+  <label for="timertime">De auto begint om</label>
+  <input type="time" id="timertime">
+  <p class="carnote" id="timernote"></p>
+  <div class="row">
+    <button type="button" id="timersave">Bewaar</button>
+    <button type="button" id="timeroff">Geen timer</button>
+    <button type="button" id="timerclose">Annuleer</button>
+  </div>
 </dialog>
 
 <dialog id="usagedlg">
@@ -545,6 +562,7 @@
     <div><label for="e-kwh">kWh</label><input type="text" id="e-kwh" inputmode="decimal" autocomplete="off"></div>
     <div><label for="e-eur">€</label><input type="text" id="e-eur" inputmode="decimal" autocomplete="off"></div>
   </div>
+  <div class="row"><button type="button" id="e-recalc">↻ Reken € opnieuw</button></div>
   <label for="e-amps">Laadstand</label>
   <select id="e-amps"><option value="">onbekend</option></select>
   <label class="check"><input type="checkbox" id="e-est"> Eind% is geschat (telt niet mee voor snelheid en bereik)</label>

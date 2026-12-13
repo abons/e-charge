@@ -496,3 +496,24 @@ De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten e
   nooit in de repo. Niet bij de eerste auto (de Leaf-sleutels) en geen wissel tijdens een laadbeurt;
   `hashchange` herlaadt, want een link naar de open pagina laadt hem anders niet opnieuw.
 - **Afgewezen: een schatting van het bereik of de tankinhoud.** De app weet niet hoe vol de tank is.
+
+## De laadtimer van de auto (2026-12-13)
+
+De eigenaar laadde twee keer met de laadtimer van de Leaf: ⚡ Start laden zette de start op het insteken,
+hij verzette de tijd achteraf in de bewerk-dialoog, en het bedrag bleef dat van de oude kwartieren.
+
+- **Een tik op de Start-regel** (`#startline` → `#timerdlg`), geen veld op het scherm: boven de knoppen mag
+  niets van hoogte veranderen. De timer is een `uu:mm` in `e-charge.timer` en blijft staan tot "Geen timer",
+  net als in de auto; de regel zegt `morgen · timer`. Globaal, zoals de laadstand.
+- **De beurt begint op het eerstvolgende timermoment na de druk op ⚡** (`nextClock` in `core/time.ts`):
+  `startMs` en `logStartMs` liggen dan in de toekomst, `plugMs` onthoudt de druk. Eindtijd, kosten, agenda en
+  logregel volgen vanzelf, want die rekenden al vanaf `logStartMs`. Tot dat moment "wacht" de sessie: geen
+  logregel, ⏹ gooit haar weg (niets geladen), een aflezing is het startpercentage en geen nieuw anker.
+- **Timer wijzigen tijdens een beurt verschuift haar begin** (`applyTimer`, vanaf `plugMs`): zo herstel je
+  een beurt die zonder timer gestart is. Een anker van een tussentijdse aflezing blijft staan.
+- **"Zet laadtimer op 00:00" in de prijsgrafiek** neemt de goedkoopste start over.
+- **Bewerken rekent het bedrag opnieuw** bij een andere tijd, percentage of stand, zolang het €-veld
+  onaangeraakt is en er prijzen zijn (anders: ophalen en dan vervangen). Een bedrag verdwijnt nooit, het
+  wordt vervangen. "↻ Reken € opnieuw" doet het voor een regel die al eerder verzet is.
+- **Niet gedaan: een eindtijd van de timer.** De Leaf kent hem; de app rekent tot het doel.
+- ⚠️ Een timer die bij het insteken net voorbij is, telt als morgen. Wat de auto dan doet is niet gezien.
