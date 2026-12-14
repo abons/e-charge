@@ -508,12 +508,19 @@ hij verzette de tijd achteraf in de bewerk-dialoog, en het bedrag bleef dat van 
 - **De beurt begint op het eerstvolgende timermoment na de druk op ⚡** (`nextClock` in `core/time.ts`):
   `startMs` en `logStartMs` liggen dan in de toekomst, `plugMs` onthoudt de druk. Eindtijd, kosten, agenda en
   logregel volgen vanzelf, want die rekenden al vanaf `logStartMs`. Tot dat moment "wacht" de sessie: geen
-  logregel, ⏹ gooit haar weg (niets geladen), een aflezing is het startpercentage en geen nieuw anker.
-- **Timer wijzigen tijdens een beurt verschuift haar begin** (`applyTimer`, vanaf `plugMs`): zo herstel je
-  een beurt die zonder timer gestart is. Een anker van een tussentijdse aflezing blijft staan.
-- **"Zet laadtimer op 00:00" in de prijsgrafiek** neemt de goedkoopste start over.
+  logregel, een aflezing is het startpercentage en geen nieuw anker (`withReading` in `core/timer.ts`), en
+  ⏹ gooit haar weg **met een melding in Loggen**: wie toch al laadde, voert de beurt achteraf in.
+- **Timer wijzigen tijdens een beurt verschuift haar begin** (`withTimer`, vanaf `plugMs`): zo herstel je
+  een beurt die zonder timer gestart is. Een anker van een tussentijdse aflezing blijft staan; ligt de
+  timer erna, dan is die aflezing het startpercentage.
+- **"Zet laadtimer op 00:00" in de prijsgrafiek** neemt de goedkoopste start over. Met een timer zegt
+  "Goedkoopste start" wat het scheelt **met de timer** (`timerBasis`), niet met nu starten.
+- **Een start in de toekomst haalt prijzen alleen via `ensureAhead`**: `ensure` zou vóór 13:00 elk kwartier
+  vergeefs om morgen vragen en daarmee elke andere ophaalvraag een kwartier blokkeren.
 - **Bewerken rekent het bedrag opnieuw** bij een andere tijd, percentage of stand, zolang het €-veld
   onaangeraakt is en er prijzen zijn (anders: ophalen en dan vervangen). Een bedrag verdwijnt nooit, het
-  wordt vervangen. "↻ Reken € opnieuw" doet het voor een regel die al eerder verzet is.
+  wordt vervangen, **en nooit stil**: Loggen meldt "herrekend: € x (was € y)" of "niet herrekend", want een
+  eerder met de hand ingevuld bedrag is niet te herkennen. "↻ Reken € opnieuw" doet het voor een regel
+  die al eerder verzet is.
 - **Niet gedaan: een eindtijd van de timer.** De Leaf kent hem; de app rekent tot het doel.
 - ⚠️ Een timer die bij het insteken net voorbij is, telt als morgen. Wat de auto dan doet is niet gezien.

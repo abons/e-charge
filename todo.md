@@ -26,6 +26,14 @@ logregel). **Nog niet op een echte telefoon gezien.**
   bedrag bij ⏹), en wat de Leaf doet als je insteekt ná de timertijd (de app telt dan morgen).
   - **De twee beurten met het verkeerde bedrag**: de eigenaar opent ze en tikt "↻ Reken € opnieuw"
     (prijzen van dagen terug worden opgehaald, dus met bereik).
+  - Na de review (2026-12-13, 156 tests, in headless Chrome gezien): de melding bij ⏹ vóór de timer,
+    "herrekend: € x (was € y)" na bewerken, en "t.o.v. timer" achter Goedkoopste start. Niet op de telefoon.
+- **De Leaf op afstand verwarmen en laden** (2026-12-13, de eigenaar wil dit later oppakken; geen
+  e-charge-werk maar een eigen project). NissanConnect EV is uit; onderzocht zijn OVMS (kant-en-klaar of
+  firmware op eigen ESP32), simppeliTCU op een LilyGO T-2CAN en een schakelaar in de meterkast. Stand,
+  prijzen en open vragen staan in het sessiegeheugen `leaf-afstandsbediening-onderzoek` (map
+  `~/.claude/projects/E--werk-androidApps-e-charge/memory/`). Nog niets besteld. Eerst: wifi-bereik in de
+  auto op beide parkeerplekken testen.
 - **De autokeuze op de telefoon bekijken** (2026-10-06): kenteken koppelen en de ⓘ-modal zijn op de
   telefoon gezien (79 tests). **Nog niet gezien**: merk/model/uitvoering kiezen in de dialoog en de
   zin "schatting uit accugrootte" in de ⓘ voor een nieuwe auto. Probeer een tweede auto zonder kenteken.
@@ -41,6 +49,18 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 
 ## Openstaand
+
+- **De prijsgrafiek kent de laadtimer niet** (review 2026-12-13, `renderPriceDialog` in `src/main.ts`):
+  met een timer tekent hij nog de band "nu starten" en zegt "Nu starten kost … je bespaart …"; alleen de
+  regel Goedkoopste start op het hoofdscherm vergelijkt al met de timer (`timerBasis`).
+- **Een timer die net voorbij is, telt als morgen** (review 2026-12-13, `toggleCharging` in `src/main.ts`,
+  `nextClock` in `src/core/time.ts`): tik je ⚡ vlak na de timerminuut, dan wacht de app 24 uur terwijl de
+  auto mogelijk al laadt. Nu vangt alleen de melding bij ⏹ dat op; een marge is niet gekozen omdat niet
+  gezien is wat de Leaf dan doet.
+- **Ongecommit werk van 2026-12-11 in de werkmap** (2026-12-14, de eigenaar: laten staan): `src/main.ts`
+  (meldingen bij de tanklog-link, "Tot nu toe gemiddeld"), `src/core/fuel.ts`, `src/core/price.ts`, hun
+  tests, `design.md` en de bovenste twee todo-punten. Niet gereviewd, niet live; tests ermee groen (156).
+  ⚠️ Commit daarom op naam en per hunk: `git add src/main.ts` neemt ze mee.
 
 - **Delen met een partner op twee telefoons proberen** (2026-10-10). Staat live: Firebase-project
   `hrbons-echarge` (Firestore eur3, regels met `history` gepubliceerd, sleutel beperkt tot

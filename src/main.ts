@@ -49,6 +49,7 @@ import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost,
 import { parseGetal } from "./core/parse.js";
 import { isDate, parseTankLink, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, nextClock, number as nl } from "./core/time.js";
+import { withReading, withTimer } from "./core/timer.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
 import { parseGone, stampChanges, type Shared } from "./core/sync.js";
@@ -352,6 +353,7 @@ function renderMain(): void {
   nowLine.hidden = true;
   ready = null;
   plan = null;
+  timerBasis = null;
   showAdvice(null, now);
 
   if (from === null) {
@@ -407,7 +409,11 @@ function renderMain(): void {
   const cost = chargingCost(shownStartMs, readyMs, opzet.powerKw, prices.known());
   // Eerst `ensure`, dán tonen: anders leest `showCost` de status van vóór het ophalen en staat er
   // op de eerste render een kaal streepje zonder "prijzen ophalen…".
-  prices.ensure(shownStartMs, readyMs, opnieuw);
+  // ⚠️ Een start in de toekomst (laadtimer) vraagt alleen wat `ensureAhead` mag vragen: de prijzen van
+  // morgen bestaan vóór 13:00 niet, en een vergeefse poging per kwartier houdt elke andere ophaalvraag
+  // tegen (het bedrag van een oude beurt in de bewerk-dialoog).
+  if (shownStartMs > now) prices.ensureAhead(now, opnieuw);
+  else prices.ensure(shownStartMs, readyMs, opnieuw);
   // Daarna pas het startadvies (vandaag, en na 13:00 morgen): de beurt zelf gaat voor, want beide
   // delen één poging per kwartier. Tijdens het laden valt er niets te adviseren.
   if (!session) prices.ensureAhead(now, opnieuw);
@@ -417,6 +423,7 @@ function renderMain(): void {
     powerKw: opzet.powerKw,
     lopend: session ? { startMs: shownStartMs, endMs: readyMs } : null,
   };
+  timerBasis = timerMs === null ? null : { ms: timerMs, eur: cost !== null && cost.complete ? cost.eur : null };
   showAdvice(
     session ? null : cheapestStart(now, result.minutes * 60_000, opzet.powerKw, prices.known(), readyBy(now, readyByHour())),
     now,
@@ -524,6 +531,21 @@ function showAdvice(advice: Advice | null, now: number): void {
       plan === null ? "" : plan.lopend !== null ? "laden loopt" : prices.status() === "ophalen" ? "prijzen ophalen…" : "te weinig prijzen";
     return;
   }
+  // Met een laadtimer rekent het scherm vanaf de timer, dus het verschil is dat met de timer en niet met
+  // nu starten: anders belooft de regel een besparing tegen een start die niet gebeurt.
+  if (timerBasis !== null) {
+    adviceOut.textContent = advice.startMs === now ? "nu" : clock(advice.startMs);
+    const scheelt = timerBasis.eur === null ? null : Math.round((timerBasis.eur - advice.eur) * 100) / 100;
+    adviceNote.textContent =
+      advice.startMs === timerBasis.ms
+        ? "is je timer"
+        : scheelt === null
+          ? ""
+          : scheelt >= 0.01
+            ? `−€ ${nl(scheelt, 2)} t.o.v. timer`
+            : "timer is even goed";
+    return;
+  }
   if (advice.startMs === now) {
     adviceOut.textContent = "nu";
     adviceNote.textContent = advice.tooLate ? `haalt ${clock(readyBy(now, readyByHour()))} niet` : "al goedkoopst";
@@ -542,6 +564,8 @@ function showAdvice(advice: Advice | null, now: number): void {
 let grafiek: ReturnType<typeof priceChart> = null;
 /** De klok van het advies in de prijsgrafiek, voor de knop "Zet laadtimer op"; `null` als er niets te zetten valt. */
 let adviesTimer: string | null = null;
+/** Het timermoment en wat de beurt vanaf daar kost (`null` zonder volledige prijzen), voor `showAdvice`; `null` zonder timer of tijdens het laden. */
+let timerBasis: { ms: number; eur: number | null } | null = null;
 function renderPriceDialog(): void {
   const now = Date.now();
   // Wie de grafiek open heeft wil prijzen zien, ook zonder percentage of tijdens het laden — en ook
@@ -824,17 +848,11 @@ function writeTimer(value: string | null): void {
 /**
  * Een andere laadtimer (of geen). Loopt er een beurt, dan verschuift haar begin mee: het eerstvolgende
  * timermoment na de druk op ⚡, of zonder timer die druk zelf. Zo herstel je een beurt die zonder timer
- * gestart is zonder de logregel achteraf te verzetten. Na een tussentijdse aflezing blijft dat anker
- * staan (het is een meting), tenzij de timer er nog na komt.
+ * gestart is zonder de logregel achteraf te verzetten. De regels staan in `withTimer` (`core/timer.ts`).
  */
 function applyTimer(value: string | null): void {
   writeTimer(value);
-  if (session !== null) {
-    const plug = session.plugMs ?? session.logStartMs;
-    const begin = (value === null ? null : nextClock(value, plug)) ?? plug;
-    const verankerd = session.startMs !== session.logStartMs;
-    writeSession({ ...session, plugMs: plug, logStartMs: begin, startMs: verankerd ? Math.max(session.startMs, begin) : begin });
-  }
+  if (session !== null) writeSession(withTimer(session, value));
   render();
 }
 
@@ -1628,9 +1646,13 @@ function toggleCharging(): void {
   if (session !== null) {
     const nu = Date.now();
     // Gestopt vóór de laadtimer afging: er is niets geladen, dus ook geen beurt om te bewaren.
+    // Wel zeggen: de timer blijft staan, en wie overdag meteen laadde of net na de timerminuut
+    // insteekt ("morgen") heeft wél een beurt, die anders ongemerkt weg is.
     if (nu < session.logStartMs) {
+      const om = clock(session.logStartMs);
       writeSession(null);
       render();
+      toonLogMelding(`Gestopt vóór de laadtimer van ${om}: geen beurt bewaard. Laadde de auto toch al? Voer de beurt achteraf in, en zet de timer uit via Start.`);
       return;
     }
     // ⚠️ Het geschatte percentage in het veld zetten. Dit is de enige plek buiten `render()` waar
@@ -2075,14 +2097,10 @@ for (const input of [currentInput, targetInput]) {
       // dan onze schatting. De sessie begint daarom opnieuw vanaf nu: de aftelling klopt weer, en
       // het verschil met wat er stond is precies de fout in `USABLE_CAPACITY_KWH` × `EFFICIENCY`.
       // `logStartMs`/`logFrom` blijven staan — de laadbeurt begon bij het insteken, niet nu.
+      // Wachtend op de laadtimer is het het startpercentage en blijft het begin de timer (`withReading`).
       const nu = Date.now();
-      if (nu < session.startMs) {
-        // Wachtend op de laadtimer: dit is het echte startpercentage, het begin blijft de timer.
-        writeSession({ ...session, from: value, logFrom: nu < session.logStartMs ? value : session.logFrom, real: true });
-      } else {
-        learnRate(session, value);
-        writeSession({ ...session, startMs: nu, from: value, real: true });
-      }
+      if (nu >= session.startMs) learnRate(session, value);
+      writeSession({ ...withReading(session, value, nu), real: true });
     }
     render();
   });
@@ -2440,7 +2458,19 @@ function saveEntryDialog(): void {
     Number.isFinite(next.startMs) &&
     Number.isFinite(next.endMs) &&
     (next.startMs !== oud.startMs || next.endMs !== oud.endMs || next.fromPercent !== oud.fromPercent || next.toPercent !== oud.toPercent || next.amps !== oud.amps);
-  if (herreken) next.eur = beurtKosten(manualBron(next)) ?? next.eur;
+  const nieuwBedrag = herreken ? beurtKosten(manualBron(next)) : null;
+  if (nieuwBedrag !== null) next.eur = nieuwBedrag;
+  // Nooit stil: het €-veld kan ook een bedrag zijn dat je eerder zelf invulde, en dat is hier niet te
+  // zien. De melding noemt daarom het oude bedrag, zodat je het terug kunt zetten.
+  const bedragTekst = (eur: number): string =>
+    `Bedrag herrekend uit de kwartierprijzen: € ${nl(eur, 2)}${oud.eur === null ? "" : ` (was € ${nl(oud.eur, 2)})`}.`;
+  const melding = !herreken
+    ? null
+    : nieuwBedrag === null
+      ? "Bedrag niet herrekend: geen prijzen bekend voor die tijd. Open de regel later en tik ↻ Reken € opnieuw."
+      : nieuwBedrag !== oud.eur
+        ? bedragTekst(nieuwBedrag)
+        : null;
   const uit = withEdit(logbook, oud.startMs, next);
   if (typeof uit === "string") {
     eNote.textContent = uit;
@@ -2461,6 +2491,7 @@ function saveEntryDialog(): void {
       writeLogbook(later);
       renderLogbook();
       render();
+      toonLogMelding(bedragTekst(eur));
     });
   }
   // De laatst afgesloten beurt wijst met zijn start naar deze regel; zonder dit maakt 💾 er een tweede van.
@@ -2470,6 +2501,7 @@ function saveEntryDialog(): void {
   entryDialog.close();
   renderLogbook();
   render();
+  if (melding !== null) toonLogMelding(melding);
 }
 el("e-save").addEventListener("click", saveEntryDialog);
 // Het bedrag opnieuw uit de kwartierprijzen, met wat er nu in de dialoog staat: voor een regel waarvan
@@ -2492,7 +2524,8 @@ el("e-recalc").addEventListener("click", () => {
     return true;
   };
   if (vul()) return;
-  eNote.textContent = "Geen prijzen bekend voor deze tijd; ze worden opgehaald als er bereik is.";
+  // `ensure` doet niets als er het afgelopen kwartier al een poging was: beloof dus geen ophalen.
+  eNote.textContent = "Geen prijzen bekend voor deze tijd. Met bereik worden ze opgehaald; komt er niets, probeer het over een kwartier opnieuw.";
   prices.ensure(bron.startMs, bron.endMs, () => {
     if (editing === oud && entryDialog.open && !vul()) eNote.textContent = "Geen prijzen voor deze tijd.";
   });
