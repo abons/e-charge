@@ -23,7 +23,8 @@ logregel). **Nog niet op een echte telefoon gezien.**
     (10,23 l na 759 km) was vermoedelijk niet vol; de spreadsheet zegt het niet.
   - **"Tot nu toe … ct per km" in Loggen** (`#logkosten`, `paidEurPerKm`) is niet op de telefoon gezien;
     op het gedeelde logboek gerekend: 5,4 ct/km (€ 66,05 over 19 beurten).
-- **De laadtimer op de telefoon bekijken** (2026-12-13, gezien in headless Chrome 412×915):
+- **De laadtimer op de telefoon bekijken** (2026-12-13, gezien in headless Chrome 412×915; 2026-12-20 ook in
+  Firefox op de testmobiel: tijdveld typen en de prijsgrafiek met timer werken, maar dat is niet jouw Chrome):
   tik op Start → tijd → ⚡. Niet gezien: de tijdkiezer van Android, een echte nacht (start op de timer,
   bedrag bij ⏹), en wat de Leaf doet als je insteekt ná de timertijd (de app telt dan morgen).
   - **De twee beurten met het verkeerde bedrag**: de eigenaar opent ze en tikt "↻ Reken € opnieuw"
