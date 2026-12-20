@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Anchors, timerStopMs, withReading, withTimer } from "../src/core/timer.js";
+import { type Anchors, cutoff, timerStopMs, withReading, withTimer } from "../src/core/timer.js";
 
 /** De laadtimer op een lopende sessie: waar de beurt begint, en wat een aflezing tijdens het wachten doet. */
 
@@ -70,4 +70,17 @@ test("timerStopMs: de eindtijd is het eerstvolgende moment na de start; zonder e
   assert.equal(timerStopMs(om(14, 1, 0), "07:00"), om(14, 7, 0));
   assert.equal(timerStopMs(om(14, 23, 30), "06:00"), om(15, 6, 0));
   assert.equal(timerStopMs(om(14, 1, 0), null), null);
+});
+
+test("cutoff: een stop vóór het natuurlijke eind kapt af; erna of zonder stop niet", () => {
+  const start = om(14, 1, 0);
+  const vol = om(14, 9, 0);
+  assert.deepEqual(cutoff(start, vol, om(14, 7, 0)), { readyMs: om(14, 7, 0), afgekapt: true });
+  assert.deepEqual(cutoff(start, vol, om(14, 10, 0)), { readyMs: vol, afgekapt: false });
+  assert.deepEqual(cutoff(start, vol, null), { readyMs: vol, afgekapt: false });
+});
+
+test("cutoff: een aflezing na de stop (anker voorbij de stop) geeft het anker, geen moment in het verleden", () => {
+  const anker = om(14, 8, 0);
+  assert.deepEqual(cutoff(anker, om(14, 12, 0), om(14, 7, 0)), { readyMs: anker, afgekapt: true });
 });

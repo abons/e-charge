@@ -23,6 +23,16 @@ export function timerStopMs(startMs: number, hhmm: string | null): number | null
 }
 
 /**
+ * Waar een beurt eindigt als de timer een eindtijd heeft: [stopMs] kapt de volle laadtijd ([volMs]) af.
+ * Ligt de stop vóór het anker ([startMs], na een aflezing na de stop), dan is er niets meer te laden:
+ * het eind is dan het anker zelf en niet een moment in het verleden.
+ */
+export function cutoff(startMs: number, volMs: number, stopMs: number | null): { readyMs: number; afgekapt: boolean } {
+  const afgekapt = stopMs !== null && stopMs < volMs;
+  return { readyMs: afgekapt ? Math.max(stopMs, startMs) : volMs, afgekapt };
+}
+
+/**
  * De sessie met een andere timer ([hhmm]) of zonder (`null`). Het begin is het eerstvolgende
  * timermoment na de druk op ⚡, of zonder timer die druk zelf.
  *

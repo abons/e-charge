@@ -49,7 +49,7 @@ import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost,
 import { parseGetal } from "./core/parse.js";
 import { isDate, parseTankLink, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, nextClock, number as nl } from "./core/time.js";
-import { timerStopMs, withReading, withTimer } from "./core/timer.js";
+import { cutoff, timerStopMs, withReading, withTimer } from "./core/timer.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
 import { parseGone, stampChanges, type Shared } from "./core/sync.js";
@@ -246,6 +246,11 @@ interface Session {
    * dit is het punt waarvandaan een gewijzigde timer opnieuw gerekend wordt (`applyTimer`).
    */
   plugMs?: number;
+  /**
+   * De eindtijd van de laadtimer (`uu:mm`) zoals die bij ⚡ stond. In de sessie bevroren, want de timer zelf is
+   * globaal: wie 's ochtends de timer wist of verzet voor hij afsluit, mag de afgelopen beurt niet laten doorlopen.
+   */
+  stopClock?: string;
 }
 let session: Session | null = null;
 
@@ -357,7 +362,7 @@ function renderMain(): void {
   nowLine.hidden = true;
   // Het voorstel in het logboekveld: met een eindtijd van de timer is de beurt vooraf ingevuld, en hoef je
   // alleen te bevestigen of te verbeteren wat de auto aanwijst (zie `design.md`). Alleen een placeholder: `render()` raakt geen invoer.
-  pctInput.placeholder = "97";
+  pctInput.placeholder = huidigIsSchatting && percentOf(currentInput) !== null ? String(percentOf(currentInput)) : "97";
   ready = null;
   plan = null;
   timerBasis = null;
@@ -407,10 +412,10 @@ function renderMain(): void {
   }
 
   // Een eindtijd van de timer kapt de beurt af: de auto stopt dan, ook al is het doel nog niet bereikt.
-  const stopMs = timerStopMs(shownStartMs, timerEnd);
+  const stopMs = session ? timerStopMs(session.logStartMs, session.stopClock ?? null) : timer === null ? null : timerStopMs(shownStartMs, timerEnd);
   const volMs = startMs + result.minutes * 60_000;
-  const afgekapt = stopMs !== null && stopMs < volMs;
-  const readyMs = afgekapt ? stopMs : volMs;
+  const { readyMs, afgekapt } = cutoff(startMs, volMs, stopMs);
+  const stopTekst = clock(stopMs ?? readyMs);
   const label = dayLabel(now, readyMs);
   const remainingMs = readyMs - now;
 
@@ -434,9 +439,11 @@ function renderMain(): void {
     powerKw: opzet.powerKw,
     lopend: session ? { startMs: shownStartMs, endMs: readyMs } : null,
   };
-  timerBasis = timerMs === null ? null : { ms: timerMs, eur: cost !== null && cost.complete ? cost.eur : null };
+  // Met een eindtijd is de beurt korter dan het doel vraagt: "goedkoopste start" rekent de volle laadtijd en
+  // is dan niet vergelijkbaar met het bedrag van de timerbeurt, dus geen advies en geen vergelijking.
+  timerBasis = timerMs === null || afgekapt ? null : { ms: timerMs, eur: cost !== null && cost.complete ? cost.eur : null };
   showAdvice(
-    session ? null : cheapestStart(now, result.minutes * 60_000, opzet.powerKw, prices.known(), readyBy(now, readyByHour())),
+    session || afgekapt ? null : cheapestStart(now, result.minutes * 60_000, opzet.powerKw, prices.known(), readyBy(now, readyByHour())),
     now,
   );
 
@@ -451,8 +458,8 @@ function renderMain(): void {
     note(
       afgekapt
         ? remainingMs <= 0
-          ? `De timer stopte om ${clock(readyMs)}: volgens de schatting ${soc}%. Klopt dat niet? Vul het echte % in.`
-          : `De timer stopt om ${clock(readyMs)}, dan ± ${Math.floor(percentAfter(session.from, to, readyMs - session.startMs, opzet))}% (doel ${to}%).`
+          ? `De timer stopte om ${stopTekst}: volgens de schatting ${soc}%. Klopt dat niet? Vul het echte % in.`
+          : `De timer stopt om ${stopTekst}, dan ± ${Math.floor(percentAfter(session.from, to, readyMs - session.startMs, opzet))}% (doel ${to}%).`
         : remainingMs <= 0
           ? `Volgens de schatting op ${soc}%. Klopt dat niet? Vul het echte % in.`
           : null,
@@ -461,7 +468,7 @@ function renderMain(): void {
     show(duration((readyMs - startMs) / 60_000), clock(readyMs), label, sourceTag());
     note(
       afgekapt
-        ? `De timer stopt om ${clock(readyMs)}: dan ± ${Math.floor(percentAfter(from, to, readyMs - startMs, opzet))}%, niet het doel van ${to}%.`
+        ? `De timer stopt om ${stopTekst}: dan ± ${Math.floor(percentAfter(from, to, readyMs - startMs, opzet))}%, niet het doel van ${to}%.`
         : null,
     );
   }
@@ -901,7 +908,15 @@ function writeTimer(value: string | null, end: string | null = null): void {
  */
 function applyTimer(value: string | null, end: string | null = null): void {
   writeTimer(value, end);
-  if (session !== null) writeSession(withTimer(session, value));
+  if (session !== null) {
+    const s = withTimer(session, value);
+    // Een nieuwe timer neemt zijn eindtijd mee; "Geen timer" laat de bevroren eindtijd van de beurt staan.
+    if (value !== null) {
+      if (end !== null) s.stopClock = end;
+      else delete s.stopClock;
+    }
+    writeSession(s);
+  }
   render();
 }
 
@@ -945,6 +960,9 @@ function parseSession(raw: string | null): Session | null {
       // Een sessie uit een oudere versie kent het niet: dan geen meting, liever te voorzichtig.
       real: (parsed as Record<string, unknown>)["real"] === true,
       ...(typeof (parsed as Record<string, unknown>)["plugMs"] === "number" ? { plugMs: (parsed as Record<string, unknown>)["plugMs"] as number } : {}),
+      ...(typeof (parsed as Record<string, unknown>)["stopClock"] === "string" && nextClock((parsed as Record<string, unknown>)["stopClock"] as string, 0) !== null
+        ? { stopClock: (parsed as Record<string, unknown>)["stopClock"] as string }
+        : {}),
     };
   } catch {
     return null;
@@ -1727,8 +1745,8 @@ function toggleCharging(): void {
     // als 0,00 kW meerekent. Wat je hierna van het dashboard leest, typ je eroverheen.
     const doel = percentOf(targetInput) ?? DEFAULT_TARGET;
     // Een eindtijd van de timer heeft de beurt al gestopt: wat daarna verstrijkt is niet geladen.
-    const stop = timerStopMs(session.logStartMs, timerEnd);
-    const eindMs = stop === null ? nu : Math.min(nu, stop);
+    const stop = timerStopMs(session.logStartMs, session.stopClock ?? null);
+    const eindMs = stop === null ? nu : Math.max(session.logStartMs, Math.min(nu, stop));
     currentInput.value = String(Math.floor(percentAfter(session.from, doel, eindMs - session.startMs, setupAt(session.amps, logbook, car.start))));
     // Wat nu in het veld staat is een schatting, geen aflezing. De logregel moet dat weten (`estimated`),
     // anders voedt de app zijn eigen rekenwerk terug in het logboek waar de snelheid uit komt.
@@ -1747,7 +1765,7 @@ function toggleCharging(): void {
   const now = Date.now();
   // Met een laadtimer begint de beurt op het timermoment; `plugMs` onthoudt de druk op de knop.
   const begin = timerStart(now) ?? now;
-  writeSession({ startMs: begin, from, logStartMs: begin, logFrom: from, amps: currentAmps(), real: !huidigIsSchatting, plugMs: now });
+  writeSession({ startMs: begin, from, logStartMs: begin, logFrom: from, amps: currentAmps(), real: !huidigIsSchatting, plugMs: now, ...(timer !== null && timerEnd !== null ? { stopClock: timerEnd } : {}) });
   // Nu er een lopende beurt is, bewaart 💾 die — het invoerblok zou de knop kapen.
   manualBlock.open = false;
   render();
@@ -1795,8 +1813,8 @@ function huidigeLaadbeurt(metKosten = false): Entry | null {
     eind = !session ? (huidig ?? bewaard?.toPercent ?? null) : null;
     geschat = true;
   }
-  const stop = session === null ? null : timerStopMs(session.logStartMs, timerEnd);
-  const eindMs = stop === null ? nu : Math.min(nu, stop);
+  const stop = session === null ? null : timerStopMs(session.logStartMs, session.stopClock ?? null);
+  const eindMs = stop === null || session === null ? nu : Math.max(session.logStartMs, Math.min(nu, stop));
   const bron = session
     ? {
         startMs: session.logStartMs,
@@ -2281,7 +2299,7 @@ adviceLine.addEventListener("keydown", (e) => {
 });
 el("priceclose").addEventListener("click", () => priceDialog.close());
 adviceTimerButton.addEventListener("click", () => {
-  if (adviesTimer !== null) applyTimer(adviesTimer, timerEnd);
+  if (adviesTimer !== null) applyTimer(adviesTimer, timerEnd === adviesTimer ? null : timerEnd);
 });
 // De laadtimer: een modal achter de Start-regel, zodat er op het scherm niets van hoogte verandert.
 const timerDialog = el<HTMLDialogElement>("timerdlg");
@@ -2311,8 +2329,8 @@ el("timersave").addEventListener("click", () => {
     timerNote.textContent = "Kies een tijd, of 'Geen timer'.";
     return;
   }
-  if (timerEndInput.value !== "" && nextClock(timerEndInput.value, 0) === null) {
-    timerNote.textContent = "Kies een geldige eindtijd, of laat hem leeg.";
+  if (timerEndInput.value !== "" && (nextClock(timerEndInput.value, 0) === null || timerEndInput.value === timerInput.value)) {
+    timerNote.textContent = "Kies een eindtijd die niet gelijk is aan de starttijd, of laat hem leeg.";
     return;
   }
   applyTimer(timerInput.value, timerEndInput.value === "" ? null : timerEndInput.value);

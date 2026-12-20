@@ -528,7 +528,11 @@ hij verzette de tijd achteraf in de bewerk-dialoog, en het bedrag bleef dat van 
   op `timerStopMs` als dat vóór het doel ligt: klaar-tijd, kosten, logregel (`endMs`) en het geschatte
   eindpercentage (⏹, Huidig) tellen tot dan, niet tot het afkoppelen. Het scherm zegt "De timer stopt om …,
   dan ± NN%", en `#logpct` toont dat NN als placeholder: tik 💾 met het echte dashboardpercentage. Zonder
-  aflezing blijft de regel `geschat`. Niet in een browser gezien.
+  aflezing blijft de regel `geschat`. De eindtijd wordt bij ⚡ in de sessie bevroren (`Session.stopClock`):
+  de timer is globaal, en wie 's ochtends de timer wist vóór ⏹ mag de afgelopen beurt niet laten doorlopen.
+  Een aflezing ná de stop geeft geen eind in het verleden (`cutoff` in `core/timer.ts`); eindtijd = starttijd
+  wordt geweigerd. Met een afgekapte beurt geen "goedkoopste start" en geen vergelijking met de timer: die
+  rekenen de volle laadtijd. Zie de ✓ van de eigenaar op de telefoon: de timerdialoog is gezien.
 - ⚠️ Een timer die bij het insteken net voorbij is, telt als morgen. Wat de auto dan doet is niet gezien.
 
 ## De prijsgrafiek vergelijkt met de timer, niet met nu — 2026-12-20
