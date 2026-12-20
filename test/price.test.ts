@@ -155,7 +155,7 @@ test("covered: alleen waar als elk moment een prijs heeft", () => {
   assert.equal(covered(T0, T0, []), true); // niets te laden, niets te weten
 });
 
-test("de werkelijke prijs per km: betaalde euro's per geladen procentpunt, gedeeld door km per procentpunt", () => {
+test("de prijs per km over het logboek: euro's per geladen procentpunt, gedeeld door km per procentpunt", () => {
   const beurt = (from: number, to: number, eur: number | null, estimated = false) =>
     ({ startMs: 0, endMs: 0, fromPercent: from, toPercent: to, km: null, kwh: null, eur, amps: 16, estimated });
   const log = [

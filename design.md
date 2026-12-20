@@ -486,14 +486,15 @@ De eigenaar heeft naast de Leaf een Toyota Auris en wil daarvan de tankbeurten e
   telt een beurt als vol. Dezelfde km-stand met dezelfde liters is dezelfde beurt: twee keer plakken mag.
   Liever plakken dan een bestand kiezen: een spreadsheet-app op de telefoon kopieert cellen als tabs.
 - **Ook de Leaf zegt wat een km kostte** (`paidEurPerKm`, `#logkosten` in Loggen, 2026-12-11): de eigenaar
-  miste naast de ct/km van de tanklog die van de Leaf. Betaalde € per geladen procentpunt (beurten met
-  bedrag en afgelezen eind%) ÷ `kmPerPp`; niet per km tussen km-standen, want een beurt elders heeft km
-  zonder bedrag. Gemeten 2026-12-11: 5,4 ct/km (€ 66,05 over 19 beurten, 1,93 km/pp), Auris 8,9.
+  miste naast de ct/km van de tanklog die van de Leaf. € per geladen procentpunt (beurten met bedrag en
+  afgelezen eind%) ÷ `kmPerPp`; niet per km tussen km-standen, want een beurt elders heeft km zonder
+  bedrag. ⚠️ Geen meterbedrag: `Entry.eur` is kwartierprijs × kabelvermogen × geschatte duur. Gemeten 2026-12-11: 5,4 ct/km (€ 66,05 over 19 beurten, 1,93 km/pp), Auris 8,9.
 - **Tanklog-link** (`parseTankLink`, `applyTankLink` in `main.ts`, 2026-12-11): de eigenaar vroeg de
   tanklog op de Auris te zetten, en de opslag zit op de telefoon. Dus een link
   `#tanklog=…&auto=…&naam=…`: bij openen wordt die auto brandstofauto (of komt erbij), gaan de beurten erin
   zoals bij plakken, en verdwijnt de `#`. Alles na de `#` blijft in de browser; de link met kenteken staat
-  nooit in de repo. Niet bij de eerste auto (de Leaf-sleutels) en geen wissel tijdens een laadbeurt;
+  nooit in de repo. Nooit bij een elektrische auto met laadlogboek (en dus nooit de eerste), geen wissel
+  tijdens een laadbeurt, en wat er ook gebeurt staat er een melding (tanklog of Loggen);
   `hashchange` herlaadt, want een link naar de open pagina laadt hem anders niet opnieuw.
 - **Afgewezen: een schatting van het bereik of de tankinhoud.** De app weet niet hoe vol de tank is.
 
@@ -524,3 +525,29 @@ hij verzette de tijd achteraf in de bewerk-dialoog, en het bedrag bleef dat van 
   die al eerder verzet is.
 - **Niet gedaan: een eindtijd van de timer.** De Leaf kent hem; de app rekent tot het doel.
 - ⚠️ Een timer die bij het insteken net voorbij is, telt als morgen. Wat de auto dan doet is niet gezien.
+
+## De prijsgrafiek vergelijkt met de timer, niet met nu — 2026-12-20
+
+Met een laadtimer (en zonder sessie) zet `renderPriceDialog` de grijze band op het timermoment, noemt
+hem "je timer" en rekent het verschil met `timerBasis.eur` — dezelfde basis als de regel Goedkoopste
+start op het hoofdscherm. Zonder volledige prijzen voor de timerbeurt staat er alleen de timerklok.
+Gezien op de testmobiel (Firefox, 720×1600): timer 23:30 → "Je timer (23:30) kost € 5,65, dus je bespaart € 0,05."
+
+## De kostenregel weet niet dat de stroom van het dak komt — 2026-12-20
+
+Ze rekent elk kwartier tegen de afnameprijs; wie overdag op eigen zon laadt, betaalt in werkelijkheid
+de gemiste terugleverprijs van dat kwartier (bij Zonneplan de kale EPEX, midden op een zonnige dag
+vaak bijna nul), dus de regel overschat zo'n beurt. Het aandeel eigen opwek is zonder
+omvormerkoppeling niet te weten, en die past niet bij *de app weet niets van buiten*: dit blijft zo,
+tenzij een lagere stand op zonnige dagen (zie de laadstandkeuze hierboven) vaak genoeg voorkomt om er
+een "op eigen zon"-vinkje voor te willen. Dan is de som: dezelfde kwartieren tegen `allInEurPerKwh`
+zónder opslag en belasting.
+
+## 15 A door een gewoon stopcontact is over de grens — 2026-12-20
+
+⚠️ De contactdoos achter de schuur is door de vorige bewoner geplaatst en niet nagekeken; schuko is
+voor korte pieken gemaakt, niet voor zes uur aan één stuk op 15 A. Met de aflezing van 3,5 kW is dit
+geen theoretisch punt: voel na een uur laden aan de stekker. Handwarm is normaal, te heet om vast te
+houden niet — dan hoort de kabel een stand lager (op het scherm te kiezen sinds 2026-09-27, de
+laadtijd gaat mee: 10 A → 2,2 kW, 13 A → 2,8 kW naar rato van de aflezing) — of er hoort een echt
+laadpunt te komen.

@@ -593,24 +593,38 @@ function renderPriceDialog(): void {
     adviceText.textContent =
       `De bekende prijzen reiken niet ver genoeg voor ${laden(p.durationMs)} laden. ` +
       "De prijzen van morgen verschijnen rond 13:00.";
-  } else if (advice.startMs === now) {
+  } else if (advice.startMs === (timerBasis?.ms ?? now)) {
+    // Met een laadtimer is de vergelijking de timer, niet "nu starten" (zoals op het hoofdscherm).
+    const metTimer = timerBasis !== null;
     bands.push({ startMs: advice.startMs, endMs: advice.endMs, kind: "advies" });
-    legend = `<span class="sw advies"></span>nu starten`;
-    adviceText.textContent = advice.tooLate
-      ? `Om ${clock(deadline)} klaar lukt niet meer: ${laden(p.durationMs)} laden is pas rond ` +
-        `${clock(advice.endMs)} klaar. Nu starten is het vroegst (€ ${nl(advice.eur, 2)}).`
-      : `Nu starten is het goedkoopst: € ${nl(advice.eur, 2)} voor ${laden(p.durationMs)} laden, ` +
-        `klaar rond ${clock(advice.endMs)}.`;
+    legend = `<span class="sw advies"></span>${metTimer ? "je timer" : "nu starten"}`;
+    adviceText.textContent = metTimer
+      ? `Je timer (${clock(advice.startMs)}) is het goedkoopst: € ${nl(advice.eur, 2)} voor ${laden(p.durationMs)} laden, ` +
+        `klaar rond ${clock(advice.endMs)}.`
+      : advice.tooLate
+        ? `Om ${clock(deadline)} klaar lukt niet meer: ${laden(p.durationMs)} laden is pas rond ` +
+          `${clock(advice.endMs)} klaar. Nu starten is het vroegst (€ ${nl(advice.eur, 2)}).`
+        : `Nu starten is het goedkoopst: € ${nl(advice.eur, 2)} voor ${laden(p.durationMs)} laden, ` +
+          `klaar rond ${clock(advice.endMs)}.`;
   } else {
-    bands.push({ startMs: now, endMs: now + p.durationMs, kind: "nu" });
+    const tb = timerBasis;
+    bands.push({ startMs: tb?.ms ?? now, endMs: (tb?.ms ?? now) + p.durationMs, kind: "nu" });
     bands.push({ startMs: advice.startMs, endMs: advice.endMs, kind: "advies" });
-    legend = `<span class="sw nu"></span>nu starten <span class="sw advies"></span>goedkoopste start`;
+    legend = `<span class="sw nu"></span>${tb ? "je timer" : "nu starten"} <span class="sw advies"></span>goedkoopste start`;
     const dag = dayLabel(now, advice.startMs);
     const eindDag = dayLabel(now, advice.endMs);
+    let vergelijk: string;
+    if (tb === null) vergelijk = `Nu starten kost € ${nl(advice.nowEur, 2)}, dus je bespaart € ${nl(advice.savingEur, 2)}.`;
+    else if (tb.eur === null) vergelijk = `Je timer staat op ${clock(tb.ms)}.`;
+    else {
+      const scheelt = Math.round((tb.eur - advice.eur) * 100) / 100;
+      vergelijk =
+        `Je timer (${clock(tb.ms)}) kost € ${nl(tb.eur, 2)}` +
+        (scheelt >= 0.01 ? `, dus je bespaart € ${nl(scheelt, 2)}.` : ": even goed.");
+    }
     adviceText.textContent =
       `Start om ${clock(advice.startMs)}${dag === null ? "" : ` ${dag}`}, klaar rond ${clock(advice.endMs)}` +
-      `${eindDag === null || eindDag === dag ? "" : ` ${eindDag}`}: € ${nl(advice.eur, 2)}. ` +
-      `Nu starten kost € ${nl(advice.nowEur, 2)}, dus je bespaart € ${nl(advice.savingEur, 2)}.`;
+      `${eindDag === null || eindDag === dag ? "" : ` ${eindDag}`}: € ${nl(advice.eur, 2)}. ${vergelijk}`;
   }
   // Tijdens het laden valt er niets meer te kiezen.
   el("readybyrow").hidden = p?.lopend != null;
@@ -759,7 +773,7 @@ function renderSetup(): void {
   logCostOut.textContent =
     betaald === null
       ? ""
-      : `Tot nu toe ${nl(betaald.eurPerKm * 100)} ct per km: € ${nl(betaald.eur, 2)} over ${betaald.n} beurt${betaald.n === 1 ? "" : "en"} met een bedrag.`;
+      : `Tot nu toe gemiddeld ${nl(betaald.eurPerKm * 100)} ct per km: € ${nl(betaald.eur, 2)} over ${betaald.n} beurt${betaald.n === 1 ? "" : "en"}, uit de kwartierprijzen.`;
 }
 
 // En de tariefopbouw, uit dezelfde constanten als de kostensom (`price.ts`): de marktprijs per
@@ -1331,15 +1345,28 @@ function importTanks(): void {
  * adresbalk zodat herladen niets herhaalt. Draait vóór het lezen van sessie en logboek, dus kiezen is
  * hier hetzelfde als wat `initCars` doet — behalve als de huidige auto een lopende laadbeurt heeft.
  */
-function applyTankLink(): string | null {
+function applyTankLink(): { tekst: string; gekozen: boolean } | null {
   const link = parseTankLink(location.hash);
   if (link === null) return null;
+  // Meteen weg, ook als er niets gebeurt: anders herhaalt elke herlaadbeurt de link. Elke uitkomst zegt
+  // daarom iets.
   history.replaceState(null, "", location.pathname + location.search);
+  const niets = (tekst: string) => ({ tekst: `Tanklog-link: ${tekst}`, gekozen: false });
   const { tanks: gelezen } = parseTankTable(link.text);
+  if (gelezen.length === 0) return niets("geen tankbeurten in de link.");
   const bestaand = link.plate === null ? (car.fuel === true ? car : undefined) : cars.find((c) => c.plate === link.plate || c.id === link.plate);
-  if (bestaand === undefined && link.plate === null) return null;
-  // De eerste auto houdt de sleutels van de Leaf: die wordt nooit stil een brandstofauto.
-  if (bestaand !== undefined && bestaand.fuel !== true && bestaand.id === FIRST_CAR_ID) return null;
+  if (bestaand === undefined && link.plate === null) return niets("er staat geen kenteken in en deze auto heeft geen tanklog.");
+  // Een elektrische auto met een logboek (en altijd de eerste: die heeft de Leaf-sleutels) wordt nooit
+  // stil een brandstofauto: Laden, Loggen en het delen zouden voor hem verdwijnen.
+  if (bestaand !== undefined && bestaand.fuel !== true) {
+    let heeftLog = bestaand.id === FIRST_CAR_ID;
+    try {
+      heeftLog ||= parseEntries(localStorage.getItem(carKey("logbook", bestaand.id))).length > 0;
+    } catch {
+      heeftLog = true;
+    }
+    if (heeftLog) return niets(`${carTitle(bestaand)} heeft een laadlogboek en wordt geen brandstofauto.`);
+  }
   const doel: Car = { ...(bestaand ?? carFromPlate(link.plate ?? "", null, link.label)), fuel: true };
   if (doel.label === "" && link.label !== "") doel.label = link.label;
   let oud: Tank[] = [];
@@ -1364,10 +1391,11 @@ function applyTankLink(): string | null {
   }
   const zelfde = gelezen.length - added;
   const telling = `${added} tankbeurt${added === 1 ? "" : "en"} toegevoegd` + (zelfde > 0 ? `, ${zelfde} stond${zelfde === 1 ? "" : "en"} er al` : "");
-  if (laadtNog) return null;
+  const tekst = gelukt ? `${telling}.` : `${telling}, maar de opslag weigerde: na het sluiten zijn ze weg.`;
+  if (laadtNog) return { tekst: `Tanklog bij ${carTitle(doel)}: ${tekst} Kies die auto na het laden.`, gekozen: false };
   car = doel;
   writeCarId(doel.id);
-  return gelukt ? `${telling}.` : `${telling}, maar de opslag weigerde: na het sluiten zijn ze weg.`;
+  return { tekst, gekozen: true };
 }
 
 const TANK_COPY_LABEL = "📋 Kopieer tanklog";
@@ -1576,7 +1604,9 @@ async function saveCar(): Promise<void> {
   } else {
     nieuw = { ...carFromPlate(plate, rdw ?? oud?.rdw ?? null, naam), ...bepaal(oud ?? null, matchEv(rdw ?? oud?.rdw ?? null)[0] ?? null) };
   }
-  if (carFuelInput.checked) nieuw.fuel = true;
+  // Een bestaande brandstofauto die via "Nieuwe auto" opnieuw bewaard wordt, blijft er een (het vinkje
+  // staat daar uit): anders verdwijnt zijn tanklog uit beeld.
+  if (carFuelInput.checked || (!bewerk && oud?.fuel === true)) nieuw.fuel = true;
   else delete nieuw.fuel;
   writeCars(withCar(cars, nieuw));
   if (switchCar(nieuw.id)) {
@@ -2040,7 +2070,7 @@ timer = readTimer();
 initCars();
 const tankLinkMelding = applyTankLink();
 renderCarButton();
-if (tankLinkMelding !== null) tankNote.textContent = tankLinkMelding;
+if (tankLinkMelding?.gekozen === true) tankNote.textContent = tankLinkMelding.tekst;
 // Een link naar de al geopende pagina laadt hem niet opnieuw (alleen de `#` verandert): dan alsnog.
 window.addEventListener("hashchange", () => {
   if (parseTankLink(location.hash) !== null) location.reload();
@@ -2074,6 +2104,12 @@ if (logbook.length > 0 && dailyDue(readBackups(), Date.now())) pushBackup(logboo
 renderLogbook();
 // Na het afkoppelen wacht de aflezing in Loggen; tijdens het laden is Huidig (Laden) de aflezing.
 if (session === null && bijwerkbaar() !== null) toonTab("log");
+// Een tanklog-link die niets koos: zeggen waarom, op de tanklog of anders in Loggen (Laden's meldingsregel
+// schrijft `render()` elke 15 s opnieuw).
+if (tankLinkMelding !== null && !tankLinkMelding.gekozen) {
+  if (car.fuel === true) tankNote.textContent = tankLinkMelding.tekst;
+  else toonLogMelding(tankLinkMelding.tekst);
+}
 if (session !== null) currentInput.value = String(session.from);
 
 for (const input of [currentInput, targetInput]) {

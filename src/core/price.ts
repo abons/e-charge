@@ -154,11 +154,13 @@ export function eurPerKm(avgEurPerKwh: number, setup: Setup): number | null {
 }
 
 /**
- * Wat een kilometer de Leaf werkelijk kostte, naast de 8,9 ct/km van de tanklog (2026-12-11, de eigenaar):
- * de betaalde euro's per geladen procentpunt over het hele logboek, gedeeld door de kilometers per
- * procentpunt (`kmPerPp` in `derive.ts`). Per procentpunt en niet per gereden km tussen twee km-standen,
- * want een beurt elders (zonder bedrag) zou de kilometers zonder de kosten meetellen. Alleen beurten met
- * een bedrag en een afgelezen eind% (`estimated` niet): een geschat procentpunt is geen gemeten noemer.
+ * Wat een kilometer de Leaf tot nu toe kostte, naast de 8,9 ct/km van de tanklog (2026-12-11, de
+ * eigenaar): de euro's in het logboek per geladen procentpunt, gedeeld door de kilometers per procentpunt
+ * (`kmPerPp` in `derive.ts`). ⚠️ Geen meterbedrag: `Entry.eur` is de kwartierprijs over de geschatte
+ * laadduur maal het kabelvermogen (`beurtKosten` in `main.ts`). Wat dit wél meer weet dan `eurPerKm`
+ * per beurt: de prijzen waarop je werkelijk laadde, over het hele logboek. Per procentpunt en niet per km
+ * tussen km-standen, want een beurt elders (zonder bedrag) zou km zonder kosten meetellen. Alleen
+ * beurten met een bedrag en een afgelezen eind% (`estimated` niet).
  */
 export function paidEurPerKm(
   entries: Entry[],

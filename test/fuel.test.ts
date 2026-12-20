@@ -133,6 +133,12 @@ test("parseCars: het brandstofvinkje overleeft de opslag, en ontbreekt bij een e
   assert.equal(carKey("tanklog", "AB123C"), "e-charge.tanklog.AB123C");
 });
 
+test("een teruggeplakte kopie (liters op twee decimalen) is geen nieuwe beurt", () => {
+  const eigen = [tank(1, 1000, 45.678)];
+  const terug = parseTankTable(tanksToMarkdown(eigen)).tanks;
+  assert.equal(withImported(eigen, terug, 100).added, 0);
+});
+
 test("een tanklog-link brengt tabel, kenteken en naam heelhuids over, en zonder tanklog is het geen link", () => {
   const tabel = "| datum | km | liter | € | vol |\n| 2019-03-01 | 80.100 | 40,50 | 55,10 | ja |";
   const link = parseTankLink(tankLinkHash(tabel, "AB123C", "Toyota Auris"));

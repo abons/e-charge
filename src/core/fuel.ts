@@ -191,10 +191,12 @@ export function parseTankTable(text: string): { tanks: Omit<Tank, "id">[]; skipp
  * en komt er niet dubbel in (twee keer plakken mag). `firstId` geeft de nieuwe beurten hun sleutel.
  */
 export function withImported(tanks: Tank[], incoming: Omit<Tank, "id">[], firstId: number): { tanks: Tank[]; added: number } {
-  const al = new Set(tanks.map((t) => `${t.km}|${t.liters}`));
+  // Op twee decimalen, zoals `tanksToMarkdown` ze schrijft: een teruggeplakte kopie van 45,678 l is 45,68.
+  const sleutelVan = (t: Omit<Tank, "id">) => `${t.km}|${Math.round(t.liters * 100)}`;
+  const al = new Set(tanks.map(sleutelVan));
   const erbij: Tank[] = [];
   for (const t of incoming) {
-    const sleutel = `${t.km}|${t.liters}`;
+    const sleutel = sleutelVan(t);
     if (al.has(sleutel)) continue;
     al.add(sleutel);
     erbij.push({ ...t, id: firstId + erbij.length });
