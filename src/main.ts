@@ -2437,7 +2437,7 @@ function openUsageDialog(): void {
       verbruik.mean === null
         ? "Geen rit telt mee voor het bereik."
         : `Gemiddeld ${nl(verbruik.mean, 2)} km per procentpunt, dat is ${nl(100 / verbruik.mean)} procentpunt per 100 km.`;
-    text.textContent += ` ${usageSkipNote(logbook)}`;
+    text.textContent += ` Onder elke staaf staat de einddatum van de rit; tik op een staaf voor begin en eind. ${usageSkipNote(logbook)}`;
   }
   usageDialog.showModal();
 }

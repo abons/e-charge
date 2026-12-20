@@ -16,7 +16,7 @@ export const USAGE_H = 170;
 const PAD_L = 30;
 const PAD_R = 10;
 const PAD_T = 18;
-const PAD_B = 24;
+const PAD_B = 38;
 const PLOT_W = USAGE_W - PAD_L - PAD_R;
 const PLOT_H = USAGE_H - PAD_T - PAD_B;
 /** Meer staven dan dit worden te smal voor een vinger; de oudste vallen af. */
@@ -99,8 +99,11 @@ export function usageChart(entries: Entry[]): UsageChart | null {
     parts.push(`<rect class="ub" data-i="${i}" x="${f(PAD_L + i * slot)}" y="${PAD_T}" width="${f(slot)}" height="${PLOT_H}" fill="transparent"/>`);
     parts.push(`<rect id="ub-${i}" x="${f(x)}" y="${f(top)}" width="${f(w)}" height="${f(bottom - top)}" rx="2" ${fill} pointer-events="none"/>`);
     const d = new Date(b.toMs);
+    // Bij veel staven is een slot smaller dan een datum ("10/10"): de labels staan dan om en om op twee
+    // regels, anders lopen ze in elkaar over en is niet te zien welke datum bij welke staaf hoort.
+    const smal = slot < 30;
     parts.push(
-      `<text x="${f(x + w / 2)}" y="${bottom + 16}" text-anchor="middle" fill="#9a9a9a" font-size="11" pointer-events="none">` +
+      `<text x="${f(x + w / 2)}" y="${bottom + 14 + (smal && i % 2 === 1 ? 12 : 0)}" text-anchor="middle" fill="#9a9a9a" font-size="${smal ? 10 : 11}" pointer-events="none">` +
         `${d.getDate()}/${d.getMonth() + 1}</text>`,
     );
   });
