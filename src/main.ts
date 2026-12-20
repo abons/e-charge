@@ -738,7 +738,10 @@ function addToCalendar(): void {
   const url = URL.createObjectURL(new Blob([text], { type: "text/calendar;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = "klaar.ics";
+  // Elke download een eigen naam (tot op de seconde): Android vraagt anders of "klaar.ics" overschreven mag worden.
+  const nu = new Date();
+  const p2 = (n: number): string => String(n).padStart(2, "0");
+  link.download = `klaar-${nu.getFullYear()}${p2(nu.getMonth() + 1)}${p2(nu.getDate())}-${p2(nu.getHours())}${p2(nu.getMinutes())}${p2(nu.getSeconds())}.ics`;
   link.click();
   // Pas vrijgeven als de browser de download echt heeft opgepakt; direct revoken breekt Safari.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
