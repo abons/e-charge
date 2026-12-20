@@ -13,17 +13,6 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 ## Hier begint de volgende sessie
 
-- **De laadtimer op de telefoon bekijken** (2026-12-13, gezien in headless Chrome 412×915; 2026-12-20 ook in
-  Firefox op de testmobiel: tijdveld typen en de prijsgrafiek met timer werken, maar dat is niet jouw Chrome):
-  tik op Start → tijd → ⚡. Niet gezien: de tijdkiezer van Android, een echte nacht (start op de timer,
-  bedrag bij ⏹), en wat de Leaf doet als je insteekt ná de timertijd (de app telt dan morgen).
-  - **Eindtijd in de timer** (2026-12-20, 157 tests, nog niet in een browser gezien): Start → begint om +
-    stopt om → ⚡; kijk of "De timer stopt om …, dan ± NN%" klopt, of het logveld NN als placeholder toont
-    en of ⏹ de eindtijd als `endMs` bewaart.
-  - **De twee beurten met het verkeerde bedrag**: de eigenaar opent ze en tikt "↻ Reken € opnieuw"
-    (prijzen van dagen terug worden opgehaald, dus met bereik).
-  - Na de review (2026-12-13, 156 tests, in headless Chrome gezien): de melding bij ⏹ vóór de timer,
-    "herrekend: € x (was € y)" na bewerken, en "t.o.v. timer" achter Goedkoopste start. Niet op de telefoon.
 - **De Leaf op afstand verwarmen en laden** (2026-12-13, de eigenaar wil dit later oppakken; geen
   e-charge-werk maar een eigen project). NissanConnect EV is uit; onderzocht zijn OVMS (kant-en-klaar of
   firmware op eigen ESP32), simppeliTCU op een LilyGO T-2CAN en een schakelaar in de meterkast. Stand,
