@@ -41,4 +41,3 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 - **Het icoon**: sinds 2026-10-06 zijn er PNG's van 192 en 512 en een maskable (in het manifest),
   zodat Chrome er een echte app van maakt; de maskable is niet op een toestel bekeken.
-- **Verbruiksgrafiek (📈 op Loggen): op de telefoon alleen de staven gezien (2026-10-10).** Nog niet bekeken: een tik op een staaf (uitlezing `#usagereadout`, rand om de gekozen staaf), de overbrugde 2→10 okt-staaf en de breedte bij 12 staven; boven de grafiek staat een lege strook voor de uitlezing.
