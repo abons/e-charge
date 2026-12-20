@@ -13,16 +13,15 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 ## Hier begint de volgende sessie
 
+
+## Openstaand
+
 - **De Leaf op afstand verwarmen en laden** (2026-12-13, de eigenaar wil dit later oppakken; geen
   e-charge-werk maar een eigen project). NissanConnect EV is uit; onderzocht zijn OVMS (kant-en-klaar of
   firmware op eigen ESP32), simppeliTCU op een LilyGO T-2CAN en een schakelaar in de meterkast. Stand,
   prijzen en open vragen staan in het sessiegeheugen `leaf-afstandsbediening-onderzoek` (map
   `~/.claude/projects/E--werk-androidApps-e-charge/memory/`). Nog niets besteld. Eerst: wifi-bereik in de
   auto op beide parkeerplekken testen.
-
-
-## Openstaand
-
 - **Een timer die net voorbij is, telt als morgen** (review 2026-12-13, `toggleCharging` in `src/main.ts`,
   `nextClock` in `src/core/time.ts`): tik je ⚡ vlak na de timerminuut, dan wacht de app 24 uur terwijl de
   auto mogelijk al laadt. Nu vangt alleen de melding bij ⏹ dat op; een marge is niet gekozen omdat niet
