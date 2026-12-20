@@ -56,11 +56,6 @@ logregel). **Nog niet op een echte telefoon gezien.**
   `nextClock` in `src/core/time.ts`): tik je ⚡ vlak na de timerminuut, dan wacht de app 24 uur terwijl de
   auto mogelijk al laadt. Nu vangt alleen de melding bij ⏹ dat op; een marge is niet gekozen omdat niet
   gezien is wat de Leaf dan doet.
-- **Ongecommit werk van 2026-12-11 in de werkmap** (2026-12-14, de eigenaar: laten staan): `src/main.ts`
-  (meldingen bij de tanklog-link, "Tot nu toe gemiddeld"), `src/core/fuel.ts`, `src/core/price.ts`, hun
-  tests, `design.md` en de bovenste twee todo-punten. Niet gereviewd, niet live; tests ermee groen (156).
-  ⚠️ Commit daarom op naam en per hunk: `git add src/main.ts` neemt ze mee.
-
 - **De tariefconstanten controleren tegen je Zonneplan-rekening**: 1,652 ct opslag (excl. btw) en
   9,161 ct energiebelasting 2026 komen van vergelijkingssites, niet van de tariefkaart zelf. Eén
   kwartier in de Zonneplan-app naast de app leggen zegt genoeg; ze staan in `src/core/price.ts`.
