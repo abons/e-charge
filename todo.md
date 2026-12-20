@@ -39,5 +39,3 @@ logregel). **Nog niet op een echte telefoon gezien.**
   Android hem aan de agenda-app aanbiedt (en of de melding meekomt) is niet te zien in een headless
   browser.
 
-- **Het icoon**: sinds 2026-10-06 zijn er PNG's van 192 en 512 en een maskable (in het manifest),
-  zodat Chrome er een echte app van maakt; de maskable is niet op een toestel bekeken.
