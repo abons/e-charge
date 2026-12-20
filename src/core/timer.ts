@@ -15,6 +15,14 @@ export interface Anchors {
 }
 
 /**
+ * Het moment waarop de timer van de auto de beurt stopt: het eerstvolgende [hhmm] na [startMs], of
+ * `null` zonder eindtijd. De auto laadt dan niet door tot het doel; wat er tot dan in komt is het eind.
+ */
+export function timerStopMs(startMs: number, hhmm: string | null): number | null {
+  return hhmm === null ? null : nextClock(hhmm, startMs);
+}
+
+/**
  * De sessie met een andere timer ([hhmm]) of zonder (`null`). Het begin is het eerstvolgende
  * timermoment na de druk op ⚡, of zonder timer die druk zelf.
  *

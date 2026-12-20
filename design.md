@@ -523,7 +523,12 @@ hij verzette de tijd achteraf in de bewerk-dialoog, en het bedrag bleef dat van 
   wordt vervangen, **en nooit stil**: Loggen meldt "herrekend: € x (was € y)" of "niet herrekend", want een
   eerder met de hand ingevuld bedrag is niet te herkennen. "↻ Reken € opnieuw" doet het voor een regel
   die al eerder verzet is.
-- **Niet gedaan: een eindtijd van de timer.** De Leaf kent hem; de app rekent tot het doel.
+- **Eindtijd van de timer (2026-12-20, de eigenaar: "een log vooraf klaarzetten, ik bevestig alleen het
+  eindpercentage").** `e-charge.timerEnd` (`uu:mm`, hoort bij de timer, weg met "Geen timer"). De beurt eindigt
+  op `timerStopMs` als dat vóór het doel ligt: klaar-tijd, kosten, logregel (`endMs`) en het geschatte
+  eindpercentage (⏹, Huidig) tellen tot dan, niet tot het afkoppelen. Het scherm zegt "De timer stopt om …,
+  dan ± NN%", en `#logpct` toont dat NN als placeholder: tik 💾 met het echte dashboardpercentage. Zonder
+  aflezing blijft de regel `geschat`. Niet in een browser gezien.
 - ⚠️ Een timer die bij het insteken net voorbij is, telt als morgen. Wat de auto dan doet is niet gezien.
 
 ## De prijsgrafiek vergelijkt met de timer, niet met nu — 2026-12-20

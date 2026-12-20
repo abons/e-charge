@@ -49,7 +49,7 @@ import { ENERGY_TAX_EUR_PER_KWH, SUPPLIER_MARKUP_EUR_PER_KWH, VAT, chargingCost,
 import { parseGetal } from "./core/parse.js";
 import { isDate, parseTankLink, parseTankTable, parseTanks, stretches, tanksToMarkdown, usage, withImported, withTank, withoutTank, type Tank } from "./core/fuel.js";
 import { clock, dayLabel, duration, nextClock, number as nl } from "./core/time.js";
-import { withReading, withTimer } from "./core/timer.js";
+import { timerStopMs, withReading, withTimer } from "./core/timer.js";
 import * as prices from "./prices.js";
 import { dailyDue, mergeBackups, parseBackups, restorable, restoreMissing, shrinks, withBackup, type Backup } from "./core/backup.js";
 import { parseGone, stampChanges, type Shared } from "./core/sync.js";
@@ -82,6 +82,8 @@ const TARGET_KEY = "e-charge.target";
 const AMPS_KEY = "e-charge.amps";
 /** De laadtimer van de auto als `uu:mm`; afwezig = geen timer. Globaal, net als de laadstand. */
 const TIMER_KEY = "e-charge.timer";
+/** De eindtijd van die timer (`uu:mm`); afwezig = laden tot het doel. Hoort bij de timer: weg met "Geen timer". */
+const TIMER_END_KEY = "e-charge.timerEnd";
 const READY_BY_KEY = "e-charge.readyby";
 const DEFAULT_TARGET = 90;
 /** De sleutels van sessie, laatst afgesloten beurt en logboek horen bij de actieve auto (`carKey`). */
@@ -252,6 +254,8 @@ let session: Session | null = null;
  * tijdstip; zonder dit rekende de app de kosten over de verkeerde kwartieren (2026-12-13, de eigenaar).
  */
 let timer: string | null = null;
+/** De eindtijd van de laadtimer (`uu:mm`), of `null`. */
+let timerEnd: string | null = null;
 
 /** Wanneer de timer na [afterMs] afgaat; `null` zonder timer. */
 function timerStart(afterMs: number): number | null {
@@ -351,6 +355,9 @@ function renderMain(): void {
   // Verborgen tenzij hieronder blijkt dat er een percentage te tonen is. Elke vroege `return` liet
   // deze regel anders staan met een getal dat niet meer meetikt.
   nowLine.hidden = true;
+  // Het voorstel in het logboekveld: met een eindtijd van de timer is de beurt vooraf ingevuld, en hoef je
+  // alleen te bevestigen of te verbeteren wat de auto aanwijst (zie `design.md`). Alleen een placeholder: `render()` raakt geen invoer.
+  pctInput.placeholder = "97";
   ready = null;
   plan = null;
   timerBasis = null;
@@ -399,7 +406,11 @@ function renderMain(): void {
     return;
   }
 
-  const readyMs = startMs + result.minutes * 60_000;
+  // Een eindtijd van de timer kapt de beurt af: de auto stopt dan, ook al is het doel nog niet bereikt.
+  const stopMs = timerStopMs(shownStartMs, timerEnd);
+  const volMs = startMs + result.minutes * 60_000;
+  const afgekapt = stopMs !== null && stopMs < volMs;
+  const readyMs = afgekapt ? stopMs : volMs;
   const label = dayLabel(now, readyMs);
   const remainingMs = readyMs - now;
 
@@ -430,20 +441,29 @@ function renderMain(): void {
   );
 
   if (session) {
-    const soc = Math.floor(percentAfter(session.from, to, now - session.startMs, opzet));
+    const soc = Math.floor(percentAfter(session.from, to, Math.min(now, readyMs) - session.startMs, opzet));
+    if (afgekapt) pctInput.placeholder = String(Math.floor(percentAfter(session.from, to, readyMs - session.startMs, opzet)));
     nowPctOut.textContent = `${soc}%`;
     nowKmOut.textContent = rangeText(soc, opzet);
-    show(duration(wacht ? result.minutes : Math.max(0, remainingMs) / 60_000), clock(readyMs), label, sourceTag());
+    show(duration(wacht ? (readyMs - startMs) / 60_000 : Math.max(0, remainingMs) / 60_000), clock(readyMs), label, sourceTag());
     // Voorbij het doel blijft de schatting oplopen naar 100% — de auto kent jouw doel niet. Dus
     // noemt deze regel `soc` en niet `to`: die laatste bevroor op 90% terwijl er 98% in zat.
     note(
-      remainingMs <= 0
-        ? `Volgens de schatting op ${soc}%. Klopt dat niet? Vul het echte % in.`
-        : null,
+      afgekapt
+        ? remainingMs <= 0
+          ? `De timer stopte om ${clock(readyMs)}: volgens de schatting ${soc}%. Klopt dat niet? Vul het echte % in.`
+          : `De timer stopt om ${clock(readyMs)}, dan ± ${Math.floor(percentAfter(session.from, to, readyMs - session.startMs, opzet))}% (doel ${to}%).`
+        : remainingMs <= 0
+          ? `Volgens de schatting op ${soc}%. Klopt dat niet? Vul het echte % in.`
+          : null,
     );
   } else {
-    show(duration(result.minutes), clock(readyMs), label, sourceTag());
-    note(null);
+    show(duration((readyMs - startMs) / 60_000), clock(readyMs), label, sourceTag());
+    note(
+      afgekapt
+        ? `De timer stopt om ${clock(readyMs)}: dan ± ${Math.floor(percentAfter(from, to, readyMs - startMs, opzet))}%, niet het doel van ${to}%.`
+        : null,
+    );
   }
 
   // De agenda-afspraak beschrijft de hele laadbeurt, dus vanaf het insteken en het percentage van
@@ -849,9 +869,21 @@ function readTimer(): string | null {
   }
 }
 
-function writeTimer(value: string | null): void {
-  timer = value;
+function readTimerEnd(): string | null {
   try {
+    const raw = localStorage.getItem(TIMER_END_KEY);
+    return raw !== null && nextClock(raw, 0) !== null ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeTimer(value: string | null, end: string | null = null): void {
+  timer = value;
+  timerEnd = value === null ? null : end;
+  try {
+    if (timerEnd === null) localStorage.removeItem(TIMER_END_KEY);
+    else localStorage.setItem(TIMER_END_KEY, timerEnd);
     if (value === null) localStorage.removeItem(TIMER_KEY);
     else localStorage.setItem(TIMER_KEY, value);
   } catch {
@@ -864,8 +896,8 @@ function writeTimer(value: string | null): void {
  * timermoment na de druk op ⚡, of zonder timer die druk zelf. Zo herstel je een beurt die zonder timer
  * gestart is zonder de logregel achteraf te verzetten. De regels staan in `withTimer` (`core/timer.ts`).
  */
-function applyTimer(value: string | null): void {
-  writeTimer(value);
+function applyTimer(value: string | null, end: string | null = null): void {
+  writeTimer(value, end);
   if (session !== null) writeSession(withTimer(session, value));
   render();
 }
@@ -1691,13 +1723,16 @@ function toggleCharging(): void {
     // `eind%` gelijk aan `start%` melden — een laadbeurt van nul procentpunten, die `calibrate`
     // als 0,00 kW meerekent. Wat je hierna van het dashboard leest, typ je eroverheen.
     const doel = percentOf(targetInput) ?? DEFAULT_TARGET;
-    currentInput.value = String(Math.floor(percentAfter(session.from, doel, nu - session.startMs, setupAt(session.amps, logbook, car.start))));
+    // Een eindtijd van de timer heeft de beurt al gestopt: wat daarna verstrijkt is niet geladen.
+    const stop = timerStopMs(session.logStartMs, timerEnd);
+    const eindMs = stop === null ? nu : Math.min(nu, stop);
+    currentInput.value = String(Math.floor(percentAfter(session.from, doel, eindMs - session.startMs, setupAt(session.amps, logbook, car.start))));
     // Wat nu in het veld staat is een schatting, geen aflezing. De logregel moet dat weten (`estimated`),
     // anders voedt de app zijn eigen rekenwerk terug in het logboek waar de snelheid uit komt.
     huidigIsSchatting = true;
     // Bij het afkoppelen de hele laadbeurt bewaren — vanaf het insteken, niet vanaf de laatste
     // tussentijdse aflezing — zodat de logregel klopt met wat er werkelijk aan de muur hing.
-    writeFinished({ startMs: session.logStartMs, endMs: nu, from: session.logFrom, amps: session.amps });
+    writeFinished({ startMs: session.logStartMs, endMs: eindMs, from: session.logFrom, amps: session.amps });
     writeSession(null);
     // Afkoppelen is het moment van de aflezing: het logboek klapt open (hier, nooit in `render()`).
     toonTab("log");
@@ -1757,12 +1792,14 @@ function huidigeLaadbeurt(metKosten = false): Entry | null {
     eind = !session ? (huidig ?? bewaard?.toPercent ?? null) : null;
     geschat = true;
   }
+  const stop = session === null ? null : timerStopMs(session.logStartMs, timerEnd);
+  const eindMs = stop === null ? nu : Math.min(nu, stop);
   const bron = session
     ? {
         startMs: session.logStartMs,
-        endMs: nu,
+        endMs: eindMs,
         from: session.logFrom,
-        to: afgelezen ?? percentAfter(session.from, doel, nu - session.startMs, setupAt(session.amps, logbook, car.start)),
+        to: afgelezen ?? percentAfter(session.from, doel, eindMs - session.startMs, setupAt(session.amps, logbook, car.start)),
         amps: session.amps,
       }
     : afgelopen !== null && eind !== null
@@ -2047,6 +2084,7 @@ for (const amps of CHARGE_CURRENTS_A) {
 }
 ampsSelect.value = String(readAmps());
 timer = readTimer();
+timerEnd = timer === null ? null : readTimerEnd();
 
 // "Auto klaar vóór" in de prijsgrafiek: geen grens (dan binnen een etmaal), of een heel uur.
 {
@@ -2240,14 +2278,16 @@ adviceLine.addEventListener("keydown", (e) => {
 });
 el("priceclose").addEventListener("click", () => priceDialog.close());
 adviceTimerButton.addEventListener("click", () => {
-  if (adviesTimer !== null) applyTimer(adviesTimer);
+  if (adviesTimer !== null) applyTimer(adviesTimer, timerEnd);
 });
 // De laadtimer: een modal achter de Start-regel, zodat er op het scherm niets van hoogte verandert.
 const timerDialog = el<HTMLDialogElement>("timerdlg");
 const timerInput = el<HTMLInputElement>("timertime");
+const timerEndInput = el<HTMLInputElement>("timerend");
 const timerNote = el("timernote");
 function openTimerDialog(): void {
   timerInput.value = timer ?? "";
+  timerEndInput.value = timerEnd ?? "";
   timerNote.textContent =
     session !== null
       ? "Er loopt een beurt: haar begin schuift mee naar de timer (of terug naar het insteken)."
@@ -2268,7 +2308,11 @@ el("timersave").addEventListener("click", () => {
     timerNote.textContent = "Kies een tijd, of 'Geen timer'.";
     return;
   }
-  applyTimer(timerInput.value);
+  if (timerEndInput.value !== "" && nextClock(timerEndInput.value, 0) === null) {
+    timerNote.textContent = "Kies een geldige eindtijd, of laat hem leeg.";
+    return;
+  }
+  applyTimer(timerInput.value, timerEndInput.value === "" ? null : timerEndInput.value);
   timerDialog.close();
 });
 el("timeroff").addEventListener("click", () => {

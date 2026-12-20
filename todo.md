@@ -13,20 +13,13 @@ logregel). **Nog niet op een echte telefoon gezien.**
 
 ## Hier begint de volgende sessie
 
-- **De tanklog op de telefoon bekijken** (2026-12-11, 143 tests groen, gezien in headless Chrome op
-  412×915): niet gezien: de datumkiezer van Android, of ⛽ Bewaar boven het toetsenbord blijft. Een
-  tankbeurt bewerken kan nog niet (wissen en opnieuw invoeren).
-  - **Kwam de Auris-tanklog aan?** (2026-12-11): 67 beurten uit `kilometerstand.xlsx` (2017-08 t/m
-    2022-05) als tanklog-link (`#tanklog=…&auto=PF043Z`, `applyTankLink`) naar de eigenaar gestuurd, in
-    de chat; de eerste keer als html-bestand "zag" de eigenaar niets (vermoedelijk opende de link in de
-    Claude-app, met eigen opslag). Verwacht: 1 op 18,2, 8,9 ct/km over 40.522 km. De beurt van 14 mei 2022
-    (10,23 l na 759 km) was vermoedelijk niet vol; de spreadsheet zegt het niet.
-  - **"Tot nu toe … ct per km" in Loggen** (`#logkosten`, `paidEurPerKm`) is niet op de telefoon gezien;
-    op het gedeelde logboek gerekend: 5,4 ct/km (€ 66,05 over 19 beurten).
 - **De laadtimer op de telefoon bekijken** (2026-12-13, gezien in headless Chrome 412×915; 2026-12-20 ook in
   Firefox op de testmobiel: tijdveld typen en de prijsgrafiek met timer werken, maar dat is niet jouw Chrome):
   tik op Start → tijd → ⚡. Niet gezien: de tijdkiezer van Android, een echte nacht (start op de timer,
   bedrag bij ⏹), en wat de Leaf doet als je insteekt ná de timertijd (de app telt dan morgen).
+  - **Eindtijd in de timer** (2026-12-20, 157 tests, nog niet in een browser gezien): Start → begint om +
+    stopt om → ⚡; kijk of "De timer stopt om …, dan ± NN%" klopt, of het logveld NN als placeholder toont
+    en of ⏹ de eindtijd als `endMs` bewaart.
   - **De twee beurten met het verkeerde bedrag**: de eigenaar opent ze en tikt "↻ Reken € opnieuw"
     (prijzen van dagen terug worden opgehaald, dus met bereik).
   - Na de review (2026-12-13, 156 tests, in headless Chrome gezien): de melding bij ⏹ vóór de timer,

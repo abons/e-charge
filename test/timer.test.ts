@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { type Anchors, withReading, withTimer } from "../src/core/timer.js";
+import { type Anchors, timerStopMs, withReading, withTimer } from "../src/core/timer.js";
 
 /** De laadtimer op een lopende sessie: waar de beurt begint, en wat een aflezing tijdens het wachten doet. */
 
@@ -64,4 +64,10 @@ test("withReading: tijdens het laden is de aflezing een nieuw anker en houdt de 
   assert.equal(s.from, 60);
   assert.equal(s.logStartMs, om(14, 1, 0));
   assert.equal(s.logFrom, 43);
+});
+
+test("timerStopMs: de eindtijd is het eerstvolgende moment na de start; zonder eindtijd niets", () => {
+  assert.equal(timerStopMs(om(14, 1, 0), "07:00"), om(14, 7, 0));
+  assert.equal(timerStopMs(om(14, 23, 30), "06:00"), om(15, 6, 0));
+  assert.equal(timerStopMs(om(14, 1, 0), null), null);
 });
