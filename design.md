@@ -35,6 +35,13 @@ De eigenaar vond de voetregel onduidelijk ("kWh bruikbaar", "rendement") en wild
   schatting als `eind%`, en een mediaan over eigen schatting bevestigt zichzelf. Daarom `estimated` op
   de regel (`geschat` in `opm`), `huidigIsSchatting` in `main.ts`, en filters in `derive.ts`
   (geen geschatte regels, geen 99–100%, 1–12 uur, minstens 10 procentpunt, uitschieters weg).
+- **Het logboekveld krijgt sinds 2026-12-21 hetzelfde voorstel als Huidig** (de eigenaar: de schatting
+  zit vaak goed genoeg om alleen te hoeven bevestigen): ⏹ zet de schatting ook in *Afgelezen bij
+  afkoppelen*, met `pctIsSchatting` als tegenhanger van `huidigIsSchatting` — zolang jij het veld niet
+  aanraakt blijft het een schatting, ook al staat het er al. ⚠️ Dat veld is ook `toPercent` van het
+  klapblok "achteraf invoeren" (gedeeld, zie `CLAUDE.md`): `prefillManual()` wist het voorstel daarom
+  weer (alleen als het nog een ongemoeide schatting is) zodra je dat blok opent, anders neemt een
+  vergeten-beurt-invoer ongemerkt het percentage van de zojuist gestopte sessie over.
 - **Wat nog steeds een aflezing is en geen meting:** het kabelvermogen van 3,5 kW (display), en de
   schaling naar lagere standen (dat is een rekenregel, daarom het label "geschat uit 16 A").
 - **Risico, bewust niet opgelost:** het logboek bevat alleen septembercijfers. In de winter ligt het
@@ -78,6 +85,12 @@ blijven staan:
 
 Bewust níét: een sleutel of token in de bundel (publieke pagina), een eigen proxy, en iets anders
 ophalen dan de prijs.
+
+**Gecontroleerd tegen de echte rekening, 2026-12-21:** `thuis\mijnstroom` heeft een eigen, ingelogde
+koppeling met de Zonneplan-app (`zonneplan.mjs`, `zonneplanSamenvatting`) die de uurprijs toont zoals
+die daar al tegen de app geverifieerd is. 53 uur (20–22 dec, alle drie de tariefgroepen low/normal/high)
+tegen deze formule gelegd: verschil steeds +0,001 ct/kWh (afronding), nooit meer. `SUPPLIER_MARKUP_EUR_PER_KWH`
+en `ENERGY_TAX_EUR_PER_KWH` kloppen dus.
 
 ## Kosten in het logboek en per kilometer — 2026-09-26
 

@@ -381,10 +381,12 @@
             Een percentage is een heel getal, dus `type="number"` mag hier: de komma die de browser
             in een getalveld weigert, heeft in dit veld niets te zoeken. Kwam er ooit weer een
             decimaal veld (een meterstand), dan hoort dat `type="text"` met `inputmode="decimal"`
-            te zijn — zie `CLAUDE.md`.
+            te zijn — zie `CLAUDE.md`. `autocomplete="off"` om dezelfde reden als bij `#current`: de
+            app vult dit veld zelf met een voorstel (zie `pctIsSchatting` in `main.ts`), en de browser
+            mag dat na een herlaad niet stilzwijgend voor een eigen aflezing aanzien.
           -->
           <input id="logpct" type="number" min="0" max="100" step="1" inputmode="numeric"
-                 enterkeyhint="done" placeholder="97">
+                 enterkeyhint="done" placeholder="97" autocomplete="off">
           <span class="unit">%</span>
         </span>
       </div>

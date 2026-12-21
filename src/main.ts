@@ -101,6 +101,13 @@ let bewaardFlits = false;
  * dan is het een aflezing. Alleen dit onderscheidt een geschatte van een gemeten `eind%` in de logregel.
  */
 let huidigIsSchatting = false;
+/**
+ * Hetzelfde voor "Afgelezen bij afkoppelen": ⏹ zet er een voorstel in (de schatting is vaak goed, en
+ * dan hoef je alleen te bevestigen), maar zolang jij het niet hebt aangeraakt telt het nog als
+ * schatting — anders zou alleen al het tonen van het voorstel het laten doorgaan voor een echte
+ * meting, en die twee lopen uiteen zodra de snelheid of het bereik van de auto erop steunt.
+ */
+let pctIsSchatting = false;
 /** Zo vaak herrekenen: in de plan-stand loopt "nu" door, in de bezig-stand het percentage. */
 const TICK_MS = 15_000;
 
@@ -1501,6 +1508,8 @@ function switchCar(id: string): boolean {
   renderSyncNote();
   huidigIsSchatting = false;
   currentInput.value = "";
+  pctIsSchatting = false;
+  pctInput.value = "";
   renderCarButton();
   renderSetup();
   renderLogbook();
@@ -1747,10 +1756,16 @@ function toggleCharging(): void {
     // Een eindtijd van de timer heeft de beurt al gestopt: wat daarna verstrijkt is niet geladen.
     const stop = timerStopMs(session.logStartMs, session.stopClock ?? null);
     const eindMs = stop === null ? nu : Math.max(session.logStartMs, Math.min(nu, stop));
-    currentInput.value = String(Math.floor(percentAfter(session.from, doel, eindMs - session.startMs, setupAt(session.amps, logbook, car.start))));
+    const schatting = Math.floor(percentAfter(session.from, doel, eindMs - session.startMs, setupAt(session.amps, logbook, car.start)));
+    currentInput.value = String(schatting);
     // Wat nu in het veld staat is een schatting, geen aflezing. De logregel moet dat weten (`estimated`),
     // anders voedt de app zijn eigen rekenwerk terug in het logboek waar de snelheid uit komt.
     huidigIsSchatting = true;
+    // Dezelfde schatting vast in het logboekveld: hij zit er vaak genoeg naast om direct te bewaren,
+    // en wie hem niet klopt vindt vinkt, verbetert het getal gewoon — pctIsSchatting blijft dan `true`
+    // tot die tik, dus 💾 zonder aanraken telt nog altijd als schatting, geen aflezing.
+    pctInput.value = String(schatting);
+    pctIsSchatting = true;
     // Bij het afkoppelen de hele laadbeurt bewaren — vanaf het insteken, niet vanaf de laatste
     // tussentijdse aflezing — zodat de logregel klopt met wat er werkelijk aan de muur hing.
     writeFinished({ startMs: session.logStartMs, endMs: eindMs, from: session.logFrom, amps: session.amps });
@@ -1798,7 +1813,10 @@ function huidigeLaadbeurt(metKosten = false): Entry | null {
   const bewaard = afgelopen === null ? undefined : logbook.find((e) => e.startMs === afgelopen.startMs);
   // Het logboek heeft zijn eigen percentageveld, en dat wint: het is wat je van het dashboard hebt
   // gelezen, en het hoeft het plan-scherm niet te verzetten om in de regel te komen.
-  const afgelezen = percentOf(pctInput);
+  // Zolang het nog de ongemoeide schatting van ⏹ is, telt het veld niet als aflezing — anders zou het
+  // voorstel zelf al een echte meting lijken, en de medianen in `derive.ts` zouden hun eigen schatting
+  // terugvoeren als bewijs.
+  const afgelezen = pctIsSchatting ? null : percentOf(pctInput);
   const huidig = percentOf(currentInput);
   // ⚠️ Een echte aflezing wint altijd van een schatting, en een schatting wordt als `estimated`
   // bewaard: de regel blijft (km en tijden zijn echt) maar telt niet mee voor snelheid en bereik.
@@ -1870,12 +1888,23 @@ function bijwerkbaar(): Finished | null {
   return updatableFinished(finished, logbook, Date.now());
 }
 
-/** Datum van vandaag en de klok van nu in het blok "achteraf invoeren", alleen waar het veld leeg is. */
+/**
+ * Datum van vandaag en de klok van nu in het blok "achteraf invoeren", alleen waar het veld leeg is.
+ *
+ * ⚠️ *Afgelezen bij afkoppelen* is een gedeeld veld (zie `CLAUDE.md`): ⏹ vult het ongevraagd met de
+ * schatting van de zojuist gestopte sessie. Dat voorstel hoort niet in de beurt van een andere dag te
+ * belanden — anders neemt dit blok ongemerkt het percentage van de verkeerde beurt over. Alleen wat
+ * jij er zelf intypte (`pctIsSchatting === false`) blijft staan.
+ */
 function prefillManual(): void {
   const nu = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   if (manualDate.value === "") manualDate.value = `${nu.getFullYear()}-${p(nu.getMonth() + 1)}-${p(nu.getDate())}`;
   if (manualTo.value === "") manualTo.value = `${p(nu.getHours())}:${p(nu.getMinutes())}`;
+  if (pctIsSchatting) {
+    pctInput.value = "";
+    pctIsSchatting = false;
+  }
 }
 
 /**
@@ -2210,6 +2239,8 @@ for (const input of [currentInput, targetInput, kmInput, pctInput, manualPctFrom
     if (e.key === "Enter") input.blur();
   });
 }
+// Typen in het voorstel van ⏹ maakt er een echte aflezing van — zie `pctIsSchatting` hierboven.
+pctInput.addEventListener("input", () => { pctIsSchatting = false; });
 
 // Doel is bijna altijd 80, 90 of 100: terwijl het veld focus heeft zweeft er een rij met die drie
 // onder (de browser-datalist toonde na het selecteren alleen de huidige waarde). Een tik loopt via

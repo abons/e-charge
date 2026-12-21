@@ -22,18 +22,4 @@ logregel). **Nog niet op een echte telefoon gezien.**
   prijzen en open vragen staan in het sessiegeheugen `leaf-afstandsbediening-onderzoek` (map
   `~/.claude/projects/E--werk-androidApps-e-charge/memory/`). Nog niets besteld. Eerst: wifi-bereik in de
   auto op beide parkeerplekken testen.
-- **Een timer die net voorbij is, telt als morgen** (review 2026-12-13, `toggleCharging` in `src/main.ts`,
-  `nextClock` in `src/core/time.ts`): tik je ⚡ vlak na de timerminuut, dan wacht de app 24 uur terwijl de
-  auto mogelijk al laadt. Nu vangt alleen de melding bij ⏹ dat op; een marge is niet gekozen omdat niet
-  gezien is wat de Leaf dan doet.
-- **De tariefconstanten controleren tegen je Zonneplan-rekening**: 1,652 ct opslag (excl. btw) en
-  9,161 ct energiebelasting 2026 komen van vergelijkingssites, niet van de tariefkaart zelf. Eén
-  kwartier in de Zonneplan-app naast de app leggen zegt genoeg; ze staan in `src/core/price.ts`.
-- **Het laadvermogen staat op 3,5 kW, afgelezen op de lader zelf** (2026-09-13). Het is het enige
-  getal van de kabel dat de app nog gebruikt, en alleen voor kWh en kosten; de laadtijd komt uit het
-  logboek. Wat nog open is: de lader toont wat hij *nu* trekt, niet het gemiddelde over zeven uur.
-  - De standenknop (8/10/13/16 A) is op de lader afgelezen en klopt (2026-12-20).
-- **De agenda-download op een echte telefoon.** In Chromium komt het `.ics` goed binnen, maar of
-  Android hem aan de agenda-app aanbiedt (en of de melding meekomt) is niet te zien in een headless
-  browser.
 
