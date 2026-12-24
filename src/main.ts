@@ -432,13 +432,10 @@ function renderMain(): void {
   const cost = chargingCost(shownStartMs, readyMs, opzet.powerKw, prices.known());
   // Eerst `ensure`, dán tonen: anders leest `showCost` de status van vóór het ophalen en staat er
   // op de eerste render een kaal streepje zonder "prijzen ophalen…".
-  // ⚠️ Een start in de toekomst (laadtimer) vraagt alleen wat `ensureAhead` mag vragen: de prijzen van
-  // morgen bestaan vóór 13:00 niet, en een vergeefse poging per kwartier houdt elke andere ophaalvraag
-  // tegen (het bedrag van een oude beurt in de bewerk-dialoog).
   if (shownStartMs > now) prices.ensureAhead(now, opnieuw);
   else prices.ensure(shownStartMs, readyMs, opnieuw);
-  // Daarna pas het startadvies (vandaag, en na 13:00 morgen): de beurt zelf gaat voor, want beide
-  // delen één poging per kwartier. Tijdens het laden valt er niets te adviseren.
+  // Daarna pas het startadvies (vandaag, en na 13:00 morgen): de beurt zelf gaat voor, want er
+  // loopt één ophaalronde tegelijk; `opnieuw` komt hier daarna vanzelf terug. Tijdens het laden valt er niets te adviseren.
   if (!session) prices.ensureAhead(now, opnieuw);
   showCost(cost, true);
   plan = {

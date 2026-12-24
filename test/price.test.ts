@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  localDay,
+  missingDays,
   ENERGY_TAX_EUR_PER_KWH,
   SUPPLIER_MARKUP_EUR_PER_KWH,
   VAT,
@@ -170,4 +172,17 @@ test("de prijs per km over het logboek: euro's per geladen procentpunt, gedeeld 
   assert.ok(Math.abs((r?.eurPerKm ?? 0) - 0.04) < 1e-12);
   assert.equal(paidEurPerKm(log, NaN), null); // bereik onbekend
   assert.equal(paidEurPerKm([beurt(30, 70, null)], 2), null);
+});
+
+test("missingDays: elke ontbrekende dag apart, morgen pas vanaf 13:00", () => {
+  const at = (day: number, h: number) => new Date(2026, 11, day, h).getTime();
+  const dag = (day: number) => ({ startMs: at(day, 0), endMs: at(day + 1, 0), eurPerKwh: 0.2 });
+  const eindMorgen = localDay(at(24, 0), 2);
+  assert.deepEqual(missingDays(at(24, 21), eindMorgen, at(24, 21), []), [at(24, 0), at(25, 0)]);
+  // De fout van 2026-12-24: vandaag bekend, morgen niet, en morgen werd nooit gevraagd.
+  assert.deepEqual(missingDays(at(24, 21), eindMorgen, at(24, 21), [dag(24)]), [at(25, 0)]);
+  assert.deepEqual(missingDays(at(24, 21), eindMorgen, at(24, 21), [dag(24), dag(25)]), []);
+  assert.deepEqual(missingDays(at(24, 12), eindMorgen, at(24, 12), []), [at(24, 0)]);
+  // Een oude beurt over middernacht vraagt alleen haar eigen dagen.
+  assert.deepEqual(missingDays(at(10, 22), at(11, 3), at(24, 21), []), [at(10, 0), at(11, 0)]);
 });

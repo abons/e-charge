@@ -1,4 +1,4 @@
-import { covered, mergeQuarters, parseEnergyZero, parseQuarters, type Quarter } from "./core/price.js";
+import { localDay, mergeQuarters, missingDays, parseEnergyZero, parseQuarters, type Quarter } from "./core/price.js";
 
 /**
  * De kwartierprijzen van het net halen en op deze telefoon bewaren. Dit is de enige plek in de app
@@ -15,16 +15,14 @@ import { covered, mergeQuarters, parseEnergyZero, parseQuarters, type Quarter } 
  * versie op de telefoon "geen prijzen" zei.
  *
  * ⚠️ Ophalen is zuinig: alleen als de laadbeurt buiten de bekende prijzen valt — of, voor het
- * startadvies en de prijsgrafiek (`ensureAhead`), vandaag en na 13:00 morgen ontbreken — en dan hooguit
- * één keer per kwartier. De prijzen van morgen verschijnen rond 13:00–15:00; een laadbeurt die vanavond
+ * startadvies en de prijsgrafiek (`ensureAhead`), vandaag en na 13:00 morgen ontbreken — en dan elke
+ * dag hooguit één keer per kwartier. De prijzen van morgen verschijnen rond 13:00–15:00; een laadbeurt die vanavond
  * over middernacht loopt, krijgt ze dus vanzelf zodra ze er zijn.
  */
 
 const KEY = "e-charge.prices";
 const RETRY_MS = 15 * 60_000;
 const SOURCE = "EnergyZero";
-/** Meer dagen dan dit vraagt geen laadbeurt aan een stopcontact; het houdt een lus ook klein. */
-const MAX_REQUESTS = 4;
 
 interface Stored {
   source: string;
@@ -32,7 +30,8 @@ interface Stored {
 }
 
 let stored: Stored = read();
-let lastAttemptMs = 0;
+/** Per dag (lokale middernacht) de laatste poging: vandaag ophalen mag morgen niet tegenhouden. */
+const lastAttempt = new Map<number, number>();
 let inflight = false;
 let failed = false;
 
@@ -74,16 +73,6 @@ export function status(): "ophalen" | "mislukt" | "stil" {
   return failed ? "mislukt" : "stil";
 }
 
-/**
- * Lokale middernacht, [days] kalenderdagen verderop. Via de datumconstructor en niet via `+ 24 uur`:
- * op de dag dat de wintertijd ingaat is een dag 25 uur, en dan is middernacht plus 24 uur nog
- * dezelfde dag — en vraagt `apiDate` de verkeerde dag.
- */
-const localDay = (ms: number, days = 0): number => {
-  const d = new Date(ms);
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
-};
-
 /** `dd-mm-jjjj` in lokale tijd — zo wil de API de dag, en de dag is hier een lokale dag. */
 function apiDate(ms: number): string {
   const d = new Date(ms);
@@ -103,28 +92,26 @@ function url(dayMs: number): string {
  * veranderd is. Synchroon klaar als alles al bekend is of er net nog geprobeerd is.
  */
 export function ensure(fromMs: number, toMs: number, onUpdate: () => void): void {
-  if (covered(fromMs, toMs, stored.quarters)) return;
+  if (inflight) return;
   const now = Date.now();
-  if (inflight || now - lastAttemptMs < RETRY_MS) return;
-  lastAttemptMs = now;
+  // ⚠️ Eén aanroep per dag: de API geeft alleen de gevraagde dag. Tot eind 2026 kwamen gisteren en
+  // morgen mee, en toen dat stopte bleef het startadvies zonder de prijzen van morgen.
+  const days = missingDays(fromMs, toMs, now, stored.quarters).filter(
+    (d) => now - (lastAttempt.get(d) ?? -Infinity) >= RETRY_MS,
+  );
+  if (days.length === 0) return;
+  for (const d of days) lastAttempt.set(d, now);
   inflight = true;
-  // De API geeft per gevraagde dag ook de dag ervoor en (zodra gepubliceerd) de dag erna. We vragen
-  // de eerste dag die we nodig hebben — een dag die zeker bestaat; wat de API doet met een dag die
-  // nog niet gepubliceerd is, heeft niemand gezien — en daarna steeds drie dagen verder. In de
-  // praktijk is dat één aanroep: vandaag, met gisteren en morgen erbij.
-  const firstDay = localDay(Math.min(fromMs, now));
-  const lastDay = localDay(Math.max(toMs, now));
-  const days: number[] = [];
-  for (let d = firstDay; localDay(d, -1) <= lastDay && days.length < MAX_REQUESTS; d = localDay(d, 3)) days.push(d);
   void fetchQuarters(days)
     .then((quarters) => {
       inflight = false;
-      failed = quarters.length === 0;
-      if (!failed) {
+      // Alleen morgen gevraagd en niets gekregen: die is dan nog niet gepubliceerd (404), geen storing.
+      failed = quarters.length === 0 && days[0]! <= now;
+      if (quarters.length > 0) {
         // Ouder dan drie dagen is voor deze app verleden tijd — behalve als de laadbeurt zelf zo
         // oud is: wat net voor haar is opgehaald, mag niet meteen weer weg, anders is ze nooit
         // gedekt en gaat elk kwartier hetzelfde venster opnieuw naar de bron.
-        const keepFromMs = Math.min(firstDay, localDay(now, -3));
+        const keepFromMs = Math.min(days[0]!, localDay(now, -3));
         write({ source: SOURCE, quarters: mergeQuarters(stored.quarters, quarters, keepFromMs) });
       }
       onUpdate();
@@ -136,17 +123,12 @@ export function ensure(fromMs: number, toMs: number, onUpdate: () => void): void
     });
 }
 
-/** Rond dit uur verschijnen de prijzen van morgen; daarvóór valt er niets op te halen. */
-const TOMORROW_HOUR = 13;
-
 /**
- * Voor het startadvies: de prijzen tot het eind van vandaag, en vanaf 13:00 tot het eind van morgen.
- * Vóór 13:00 is morgen nog niet gepubliceerd, en dan zou elk kwartier een vergeefse aanroep zijn.
- * Eén ms vóór middernacht en niet middernacht zelf: anders vraagt `ensure` er een dag bij.
+ * Voor het startadvies: de prijzen tot het eind van morgen. Dat morgen pas vanaf 13:00 gevraagd wordt,
+ * regelt `missingDays`.
  */
 export function ensureAhead(nowMs: number, onUpdate: () => void): void {
-  const days = new Date(nowMs).getHours() >= TOMORROW_HOUR ? 2 : 1;
-  ensure(nowMs, localDay(nowMs, days) - 1, onUpdate);
+  ensure(nowMs, localDay(nowMs, 2), onUpdate);
 }
 
 async function fetchQuarters(days: number[]): Promise<Quarter[]> {

@@ -63,7 +63,7 @@ const apiDate = (ms) => {
   return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
 };
 
-/** Eén aanroep per dag: de API geeft de dag ervoor en erna mee, dus een beurt over middernacht past. */
+/** Eén aanroep per dag: de API geeft alleen de gevraagde dag; een beurt over middernacht vraagt er twee. */
 const cache = new Map();
 async function prijzenVoor(ms) {
   const dag = apiDate(ms);

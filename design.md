@@ -122,7 +122,10 @@ vermogen, `chargingCost`) over de kwartiergrenzen en neemt de goedkoopste.
   is geen advies. De besparing is het verschil van de twee bedragen in hele centen, zodat de zin klopt.
 - **De prijzen van morgen worden na 13:00 opgehaald** als ze ontbreken (`ensureAhead`), niet alleen
   als de beurt erin valt — anders ziet het advies morgenochtend nooit. Vóór 13:00 niet: dan bestaan ze
-  nog niet. Zelfde bron, zelfde één-poging-per-kwartier.
+  nog niet. Zelfde bron, één poging per kwartier **per dag**.
+- ⚠️ **Eén aanroep per dag (2026-12-24):** de API gaf eerst gisteren en morgen mee en nu alleen de gevraagde
+  dag, dus morgen ontbrak en het advies zei "te weinig prijzen". `missingDays` (`core/price.ts`) vraagt elke
+  ontbrekende dag apart; ongepubliceerd = 404.
 - **Tijdens het laden geen advies** ("laden loopt"); de grafiek toont dan de lopende beurt.
 - **De grafiek is een SVG-string uit `core/chart.ts`**, geen bibliotheek: één reeks (de all-in prijs
   als trap), banden voor nu en advies, labels alleen op laagste en hoogste prijs binnen de grens, en
